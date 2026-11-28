@@ -1,0 +1,234 @@
+name: Reusable repository scan
+on:
+  workflow_call:
+    inputs:
+      inventory:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.targets.outputs.targets }}
+      has_targets: ${{ steps.targets.outputs.has_targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - id: targets
+        env:
+          INVENTORY: ${{ inputs.inventory }}
+        run: python3 -m sentinel inventory "$INVENTORY"
+  scan:
+    needs: inventory
+    if: needs.inventory.outputs.has_targets == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        target: ${{ fromJSON(needs.inventory.outputs.targets) }}
+    name: Scan ${{ matrix.target.repo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Resolve source revision
+        timeout-minutes: 15
+        id: clone
+        env:
+          TARGET_REPO: ${{ matrix.target.repo }}
+          TARGET_VERSION: ${{ matrix.target.version }}
+          SOURCE_COMMIT: ${{ matrix.target.source_commit }}
+        run: python3 -m sentinel clone
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.76.2
+          cache: 'false'
+      - name: Scan dependencies and configuration
+        id: trivy
+        shell: bash
+        run: |
+          set +e
+          trivy fs --timeout 20m --skip-files '**/*.dockerignore' --scanners vuln,misconfig --severity HIGH,CRITICAL --format json --output results.json --exit-code 0 --no-progress target 2>scan.log
+          scan_exit=$?
+          cat scan.log
+          exit "$scan_exit"
+      - name: Scan explicitly configured container image
+        id: image
+        if: ${{ always() && steps.clone.outcome == 'success' && matrix.target.image != '' }}
+        env:
+          IMAGE_REF: ${{ matrix.target.image }}
+          IMAGE_PLATFORM: ${{ matrix.target.platform }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$IMAGE_PLATFORM" ]]; then args+=(--platform "$IMAGE_PLATFORM"); fi
+          trivy image --timeout 20m --image-src remote --scanners vuln --severity HIGH,CRITICAL --format json --output image-results.json --exit-code 0 --no-progress "${args[@]}" "$IMAGE_REF" 2>image-scan.log
+      - name: Install Semgrep
+        id: semgrep_install
+        if: ${{ always() && steps.clone.outcome == 'success' }}
+        run: python3 -m pip install 'semgrep==1.185.0'
+      - name: Scan source code with Semgrep
+        id: semgrep
+        if: ${{ always() && steps.clone.outcome == 'success' && steps.semgrep_install.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/semgrep-raw.json"
+          log="$RUNNER_TEMP/semgrep.log"
+          sarif="$RUNNER_TEMP/semgrep-raw.sarif"
+          rules="$RUNNER_TEMP/semgrep-rules.yml"
+          trap 'rm -f "$raw" "$log" "$sarif" "$rules"' EXIT
+          curl -fsSL --retry 3 --max-time 30 -o "$rules" https://semgrep.dev/c/p/security-audit
+          digest=$(sha256sum "$rules" | cut -d ' ' -f 1)
+          printf '%s  %s\n' "$digest" p/security-audit > semgrep-rules.sha256
+          if ! timeout 20m semgrep scan --config "$rules" --no-rewrite-rule-ids --disable-nosem --metrics=off --disable-version-check --no-git-ignore --json --output "$raw" --sarif-output "$sarif" target 2>"$log"; then
+            echo 'Semgrep failed; scanner output withheld because it may contain source text.' >&2
+            exit 1
+          fi
+          python3 -m sentinel normalize semgrep "$raw" semgrep.json
+          if ! python3 -m sentinel sanitize-sarif "$sarif" semgrep.sarif; then
+            echo '::warning::Semgrep SARIF unavailable or invalid.'
+          fi
+      - name: Install OSV-Scanner
+        if: ${{ always() && steps.clone.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  '"$RUNNER_TEMP/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Install Bandit
+        if: ${{ always() && steps.clone.outcome == 'success' }}
+        run: python3 -m pip install 'bandit==1.9.4'
+      - name: Install Hadolint
+        if: ${{ always() && steps.clone.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/hadolint" https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64
+          echo 'c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507  '"$RUNNER_TEMP/hadolint" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/hadolint"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Run specialized scanners
+        timeout-minutes: 45
+        id: specialized
+        if: ${{ always() && steps.clone.outcome == 'success' }}
+        env:
+          OSV_RESOLVE: ${{ toJSON(matrix.target.osv_resolve) }}
+        run: |
+          python3 -m pip install --group runtime
+          python3 -m sentinel specialized target
+      - name: Export sanitized SARIF
+        if: ${{ always() && steps.clone.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -u
+          raw="$RUNNER_TEMP/native-results.sarif"
+          trap 'rm -f "$raw"' EXIT
+          for report in results image-results; do
+            if [[ -s "$report.json" ]]; then
+              rm -f "$raw"
+              if ! trivy convert --format sarif --output "$raw" "$report.json" || ! python3 -m sentinel sanitize-sarif "$raw" "$report.sarif"; then
+                echo "::warning::SARIF conversion failed for $report."
+              fi
+            fi
+          done
+          if [[ -s specialized.json ]]; then
+            python3 -m sentinel export-specialized-sarif specialized.json || echo '::warning::Specialized SARIF export failed.'
+          fi
+      - name: Write scan report
+        if: always()
+        env:
+          TARGET_REPO: ${{ matrix.target.repo }}
+          TARGET_VERSION: ${{ matrix.target.version }}
+          SCAN_OUTCOME: ${{ steps.trivy.outcome }}
+          CLONE_OUTCOME: ${{ steps.clone.outcome }}
+          SEMGREP_OUTCOME: ${{ steps.semgrep.outcome }}
+          SPECIALIZED_OUTCOME: ${{ steps.specialized.outcome }}
+          IMAGE_OUTCOME: ${{ steps.image.outcome }}
+          IMAGE_REF: ${{ matrix.target.image }}
+          IMAGE_PLATFORM: ${{ matrix.target.platform }}
+        run: python3 -m sentinel summary
+      - name: Upload scan artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scan-${{ strategy.job-index }}
+          path: |
+            scan-report.md
+            results.json
+            revision.json
+            status.json
+            scan.log
+            diagnostics.json
+            semgrep.json
+            semgrep-rules.sha256
+            specialized.json
+            image-results.json
+            image-scan.log
+            results.sarif
+            image-results.sarif
+            semgrep.sarif
+            osv.sarif
+            bandit.sarif
+          if-no-files-found: warn
+          retention-days: 30
+  summary:
+    name: Combined scan
+    needs: [inventory, scan]
+    if: ${{ always() && needs.inventory.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Download scan reports
+        if: needs.inventory.outputs.has_targets == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: scan-*
+          path: scan-artifacts
+          merge-multiple: false
+      - name: Download CISA KEV catalog
+        if: needs.inventory.outputs.has_targets == 'true'
+        shell: bash
+        run: |
+          if ! curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 120 -o cisa-kev.json https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json; then
+            echo 'CISA primary feed unavailable; trying its official GitHub mirror.'
+            if ! curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 120 -o cisa-kev.json https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json; then
+              rm -f cisa-kev.json
+              echo '::warning::CISA catalog download failed; exploitation status will be unknown.'
+            fi
+          fi
+      - name: Combine reports
+        id: aggregate
+        env:
+          INVENTORY: ${{ inputs.inventory }}
+        run: python3 -m sentinel aggregate "$INVENTORY" scan-artifacts --cisa-catalog cisa-kev.json
+      - name: Upload combined report
+        if: ${{ !cancelled() && (steps.aggregate.outcome == 'success' || steps.aggregate.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: combined-report
+          path: combined-report.md
+          if-no-files-found: error
+          retention-days: 30
