@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -13,6 +16,7 @@ jobs:
     steps:
       - name: Honeycomb Buildevents
         if: env.HAS_HONEYCOMB_KEY == 'true'
+        continue-on-error: true
         uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # v4.0.0
         with:
           apikey: ${{ secrets.HONEYCOMB_API_KEY }}
