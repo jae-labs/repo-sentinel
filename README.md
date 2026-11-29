@@ -18,6 +18,7 @@ Missing or invalid required reports fail the run after the combined summary is w
 Semgrep artifacts record the registry ruleset digest.
 
 Use Python 3.14 for local checks.
+CI also validates workflows with actionlint. Honeycomb build events are optional and do not block CI.
 
 ```sh
 python -m pip install --group dev
