@@ -1,10 +1,22 @@
 # Repo Sentinel
 
-[![Test scanner](https://github.com/jae-labs/repo-sentinel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jae-labs/repo-sentinel/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/jae-labs/repo-sentinel)](LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/jae-labs/repo-sentinel)](https://github.com/jae-labs/repo-sentinel/issues)
+<p align="center">
+<a href="https://github.com/jae-labs/repo-sentinel/actions/workflows/ci.yml"><img src="https://github.com/jae-labs/repo-sentinel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/jae-labs/repo-sentinel" alt="License"></a>
+<a href="https://github.com/jae-labs/repo-sentinel/issues"><img src="https://img.shields.io/github/issues/jae-labs/repo-sentinel" alt="GitHub issues"></a>
+<a href="https://github.com/jae-labs/repo-sentinel/stargazers"><img src="https://img.shields.io/github/stars/jae-labs/repo-sentinel" alt="GitHub stars"></a>
+<a href="https://github.com/jae-labs/repo-sentinel/network"><img src="https://img.shields.io/github/forks/jae-labs/repo-sentinel" alt="GitHub forks"></a>
+<a href="https://buymeacoffee.com/luiz1361"><img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-donate-orange.svg?logo=buymeacoffee" alt="Buy Me A Coffee"></a>
+</p>
 
 Repo Sentinel scans public GitHub repositories and container images for dependency vulnerabilities, insecure configuration, and source-code issues. It uses Trivy, OSV-Scanner, Semgrep, Bandit, and Hadolint.
+
+## Stack
+
+- Python 3.14 and CVSS
+- Trivy, OSV-Scanner, Semgrep, Bandit, and Hadolint
+- unittest, Ruff, and mypy
+- GitHub Actions for CI and scans
 
 ## Quick Start
 
@@ -56,10 +68,27 @@ GITHUB_OUTPUT=/dev/null python3 -m sentinel inventory inventories/generic.json
 
 CI also validates workflows with actionlint. Honeycomb build events are optional and do not block CI.
 
+## Project Structure
+
+```text
+sentinel/                            scanner orchestration, reports, and aggregation
+inventories/                         scan target inventories
+tests/                               unit tests
+.github/workflows/ci.yml             quality checks
+.github/workflows/generic.yml        on-demand generic repository scan
+.github/workflows/homeassistant.yml  Home Assistant dependency scan
+.github/workflows/reusable-scan.yml  reusable scanning workflow
+pyproject.toml                       Python dependencies and tool configuration
+```
+
 ## Contributing
 
-Open an issue or pull request on GitHub, and run the local checks above for changes.
+See [CONTRIBUTING.md](https://github.com/jae-labs/repo-sentinel?tab=contributing-ov-file).
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+See [LICENSE](LICENSE).
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=jae-labs/repo-sentinel&type=date&legend=top-left)](https://www.star-history.com/#jae-labs/repo-sentinel&type=date&legend=top-left)
