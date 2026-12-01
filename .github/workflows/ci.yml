@@ -45,3 +45,15 @@ jobs:
           for inventory in inventories/*.json; do
             python3 -m sentinel inventory "$inventory"
           done
+
+  repository-checks:
+    name: Repository checks
+    if: ${{ always() }}
+    needs: [test]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all CI jobs to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
