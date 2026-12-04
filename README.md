@@ -85,6 +85,10 @@ pyproject.toml                       Python dependencies and tool configuration
 
 See [CONTRIBUTING.md](https://github.com/jae-labs/repo-sentinel?tab=contributing-ov-file).
 
+## Agent Notes
+
+See [AGENTS.md](AGENTS.md).
+
 ## License
 
 See [LICENSE](LICENSE).
