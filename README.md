@@ -13,10 +13,10 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 
 ## Stack
 
-- Python 3.14 and CVSS
+- Python and CVSS
 - Trivy, OSV-Scanner, Semgrep, Bandit, and Hadolint
 - unittest, Ruff, and mypy
-- GitHub Actions for CI and scans
+- GitHub Actions
 
 ## Quick Start
 
@@ -45,7 +45,8 @@ Missing or invalid required reports fail the run after the combined summary is w
 
 ## Local Development
 
-Use Python 3.14 and install the development dependencies:
+Use the Python version in [`.python-version`](.python-version). Requirements and development dependencies are in
+[`pyproject.toml`](pyproject.toml):
 
 ```sh
 python3 -m pip install --group dev
