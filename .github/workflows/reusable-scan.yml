@@ -55,12 +55,13 @@ jobs:
         with:
           version: v0.76.2
           cache: 'false'
+      # Collect all severities for CISA KEV; the priority report filters independently.
       - name: Scan dependencies and configuration
         id: trivy
         shell: bash
         run: |
           set +e
-          trivy fs --timeout 20m --skip-files '**/*.dockerignore' --scanners vuln,misconfig --severity HIGH,CRITICAL --format json --output results.json --exit-code 0 --no-progress target 2>scan.log
+          trivy fs --timeout 20m --skip-files '**/*.dockerignore' --scanners vuln,misconfig --format json --output results.json --exit-code 0 --no-progress target 2>scan.log
           scan_exit=$?
           cat scan.log
           exit "$scan_exit"
@@ -75,7 +76,7 @@ jobs:
           set -euo pipefail
           args=()
           if [[ -n "$IMAGE_PLATFORM" ]]; then args+=(--platform "$IMAGE_PLATFORM"); fi
-          trivy image --timeout 20m --image-src remote --scanners vuln --severity HIGH,CRITICAL --format json --output image-results.json --exit-code 0 --no-progress "${args[@]}" "$IMAGE_REF" 2>image-scan.log
+          trivy image --timeout 20m --image-src remote --scanners vuln --format json --output image-results.json --exit-code 0 --no-progress "${args[@]}" "$IMAGE_REF" 2>image-scan.log
       - name: Install Semgrep
         id: semgrep_install
         if: ${{ always() && steps.clone.outcome == 'success' }}
