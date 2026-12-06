@@ -160,7 +160,8 @@ jobs:
     uses: ./.github/workflows/dependency-review.yml
 
   repository-checks:
-    name: CI Gate
+    # A branch push or manual run must never satisfy the protected PR check.
+    name: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'CI Gate' || 'Branch validation summary' }}
     if: ${{ always() }}
     needs: [test, security-delta, pr-security-advisory, pr-license-report, workflow-audit, codeql-result, codeql-delta, dependency-review]
     runs-on: ubuntu-latest
