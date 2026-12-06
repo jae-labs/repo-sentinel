@@ -22,6 +22,7 @@
   {"repo":"jae-labs/ha-eufy-scale-p2-pro","version":"v0.1.4","kind":"marketplace"},
   {"repo":"wessamlauf/homeassistant-frosted-glass-themes","version":"v1.4","kind":"marketplace"},
   {"repo":"homeassistant-ai/ha-mcp","version":"v9.3.0","kind":"marketplace"},
+  {"repo":"mbillow/localthings","version":"v0.40.0","kind":"marketplace"},
   {"repo":"MindrustUK/Heatmiser-for-home-assistant","version":"v3.6.0","kind":"marketplace"},
   {"repo":"CJNE/ha-myenergi","version":"0.2.0","kind":"marketplace"},
   {"repo":"iMicknl/ha-nest-protect","version":"v0.6.0b2","kind":"marketplace"},
