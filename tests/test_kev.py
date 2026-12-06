@@ -19,6 +19,7 @@ class KevTests(unittest.TestCase):
                         'vulnerabilities': [
                             {'cveID': 'CVE-2024-12345', 'dateAdded': '2024-02-01'},
                             {'cveID': 'CVE-2025-54321', 'dateAdded': '2025-03-02'},
+                            {'cveID': 'CVE-2026-12345', 'dateAdded': '2026-02-01'},
                         ],
                     }
                 )
@@ -54,6 +55,8 @@ class KevTests(unittest.TestCase):
                                         'FixedVersion': '2',
                                     },
                                     {'VulnerabilityID': 'CVE-2025-54321', 'Severity': 'LOW'},
+                                    {'VulnerabilityID': 'CVE-2026-12345', 'Severity': 'MEDIUM'},
+                                    {'VulnerabilityID': 'CVE-2026-54321', 'Severity': 'MEDIUM'},
                                 ]
                             }
                         ],
@@ -93,11 +96,13 @@ class KevTests(unittest.TestCase):
                 )
             )
             result = kev_section([target], root, catalog)
-            self.assertIn('Repository/CVE matches: 2', result)
+            self.assertIn('Repository/CVE matches: 3', result)
             self.assertIn('Image<br>Source', result)
             self.assertIn('example 1 → 2', result)
             self.assertNotIn('Bandit', result)
             self.assertIn('CVE-2025-54321', result)
+            self.assertIn('CVE-2026-12345', result)
+            self.assertNotIn('CVE-2026-54321', result)
             (artifact / 'status.json').write_text(
                 json.dumps({'repository': 'a/b', 'version': 'wrong', 'scan_outcome': 'success'})
             )

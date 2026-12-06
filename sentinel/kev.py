@@ -83,8 +83,6 @@ def kev_section(targets: list[Target], artifacts: Path, catalog_path: Path | Non
                     continue
                 for result in report.get('Results') or []:
                     for item in result.get('Vulnerabilities') or []:
-                        if str(item.get('Severity', '')).upper() not in {'HIGH', 'CRITICAL'}:
-                            continue
                         ids = [item.get('VulnerabilityID')]
                         for field in ('Aliases', 'CveIDs'):
                             if isinstance(item.get(field), list):
