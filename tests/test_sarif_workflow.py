@@ -11,9 +11,7 @@ from pathlib import Path
 class SarifWorkflowTests(unittest.TestCase):
     def test_scanner_callers_share_one_exact_central_revision(self):
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
-        shared = re.compile(
-            r'    uses: jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@([0-9a-f]{40})'
-        )
+        shared = re.compile(r'    uses: jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@([0-9a-f]{40})')
         pins = []
         for caller in ('generic.yml', 'homeassistant.yml'):
             content = (workflows / caller).read_text(encoding='utf-8')
