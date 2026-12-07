@@ -43,6 +43,9 @@ jobs:
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
+      - name: Validate CI workflow contract
+        uses: jae-labs/.github/.github/actions/ci-contract@55d82a01c65e92684ae20996fd7ae35875125e34
+
       - name: Lint changed Markdown
         if: github.event_name == 'pull_request'
         shell: bash
@@ -119,7 +122,7 @@ jobs:
 
   workflow-audit:
     if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/workflow-audit.yml
+    uses: jae-labs/.github/.github/workflows/workflow-audit.yml@55d82a01c65e92684ae20996fd7ae35875125e34
 
   codeql-result:
     name: Verify CodeQL result
@@ -157,7 +160,7 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/dependency-review.yml
 
-  repository-checks:
+  ci-gate:
     # A branch push or manual run must never satisfy the protected PR check.
     name: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'CI Gate' || 'Branch validation summary' }}
     if: ${{ always() }}
@@ -174,15 +177,30 @@ jobs:
 
 
       - name: Require all CI jobs to succeed
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          jq -e --arg event "$GITHUB_EVENT_NAME" '
-            .["test"].result == "success" and
-            .["codeql-result"].result == (if $event == "pull_request" then "success" else "skipped" end) and
-            (del(.["test"], .["codeql-result"]) | all(.[]; .result ==
-              (if $event == "pull_request" then "success" else "skipped" end)))
-          ' <<< "$RESULTS" > /dev/null
+        uses: jae-labs/.github/.github/actions/ci-gate-results@55d82a01c65e92684ae20996fd7ae35875125e34
+        with:
+          expected: >-
+            {
+              "test": "success",
+              "security-delta": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
+              "pr-security-advisory": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
+              "pr-license-report": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
+              "workflow-audit": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
+              "codeql-result": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
+              "codeql-delta": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
+              "dependency-review": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}"
+            }
+          actual: >-
+            {
+              "test": "${{ needs.test.result }}",
+              "security-delta": "${{ needs.security-delta.result }}",
+              "pr-security-advisory": "${{ needs.pr-security-advisory.result }}",
+              "pr-license-report": "${{ needs.pr-license-report.result }}",
+              "workflow-audit": "${{ needs.workflow-audit.result }}",
+              "codeql-result": "${{ needs.codeql-result.result }}",
+              "codeql-delta": "${{ needs.codeql-delta.result }}",
+              "dependency-review": "${{ needs.dependency-review.result }}"
+            }
 
       - name: Set up Honeycomb Buildevents
         id: honeycomb_buildevents
