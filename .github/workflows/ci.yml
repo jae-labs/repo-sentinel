@@ -6,234 +6,32 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_dispatch:
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    env:
-      HAS_HONEYCOMB_KEY: ${{ secrets.HONEYCOMB_API_KEY != '' }}
-    steps:
-      - name: Record CI job start for Buildevents
-        id: honeycomb_job_started
-        continue-on-error: true
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        run: printf 'epoch=%s\n' "$(date +%s)" >> "$GITHUB_OUTPUT"
-
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: .python-version
-      - run: python3 -m pip install --group dev
-      - run: ruff check && ruff format --check
-      - run: mypy
-      - name: Validate workflows
-        shell: bash
-        run: |
-          archive="$RUNNER_TEMP/actionlint.tar.gz"
-          curl -fsSL --retry 3 -o "$archive" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check
-          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint"
-      - name: Validate CI workflow contract
-        uses: jae-labs/.github/.github/actions/ci-contract@55d82a01c65e92684ae20996fd7ae35875125e34
-
-      - name: Lint changed Markdown
-        if: github.event_name == 'pull_request'
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git diff --name-only -z --no-renames --diff-filter=AMT "$BASE_SHA" HEAD -- \
-            ':(icase,glob)**/*.md' ':(icase,glob)**/*.markdown' > "$RUNNER_TEMP/changed-markdown"
-          files=()
-          while IFS= read -r -d '' path; do
-            if [[ -f "$path" && ! -L "$path" ]]; then
-              files+=(":$path")
-            fi
-          done < "$RUNNER_TEMP/changed-markdown"
-          if [[ ${#files[@]} -eq 0 ]]; then
-            echo 'No changed Markdown files to lint.'
-            exit 0
-          fi
-          npx --yes --package markdownlint-cli2@0.18.1 -- markdownlint-cli2 --no-globs -- "${files[@]}"
-      - run: python3 -m unittest discover -s tests -v
-      - name: Validate inventories
-        run: |
-          for inventory in inventories/*.json; do
-            python3 -m sentinel inventory "$inventory"
-          done
-
-      - name: Set up Honeycomb Buildevents
-        id: honeycomb_buildevents
-        if: >-
-          ${{ !cancelled() && env.HONEYCOMB_API_KEY != '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]')) }}
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
-          BUILDEVENT_FILE: ${{ runner.temp }}/ci-job-buildevents.logfmt
-        uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # ratchet:honeycombio/gha-buildevents@v4.0.0
-        with:
-          apikey: ${{ env.HONEYCOMB_API_KEY }}
-          dataset: gha-builds
-          send-init-event: 'false'
-
-      - name: Publish Honeycomb job timing
-        if: ${{ !cancelled() && steps.honeycomb_buildevents.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        env:
-          BUILDEVENT_FILE: ${{ runner.temp }}/ci-job-buildevents.logfmt
-          CI_JOB_START: ${{ steps.honeycomb_job_started.outputs.epoch }}
-          CI_JOB_RESULT: ${{ job.status }}
-        run: |
-          set -euo pipefail
-          case "$CI_JOB_RESULT" in success|failure) ;; *) exit 0 ;; esac
-          [[ "$CI_JOB_START" =~ ^[0-9]+$ ]] || exit 0
-          # The upstream action's trace is shared by all jobs in the workflow.
-          # Emit a distinct job root and keep its GitHub metadata in the event.
-          trace_id=$(printf '%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB" "${CI_MATRIX:-}" | sha256sum 2>/dev/null | cut -c1-32) ||
-            trace_id=$(printf '%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB" "${CI_MATRIX:-}" | shasum -a 256 | cut -c1-32)
-          printf '\njob.status=%s\nci.signal=job\n' "$CI_JOB_RESULT" >> "$BUILDEVENT_FILE"
-          buildevents build "$trace_id" "$CI_JOB_START" "$CI_JOB_RESULT"
-
-  security-delta:
-    if: github.event_name == 'pull_request'
-    uses: jae-labs/.github/.github/workflows/security-delta-reusable.yml@d449f31d3130e9be84418e1151ad0bbcd6bf7966
-
-  pr-security-advisory:
-    if: github.event_name == 'pull_request'
-    uses: jae-labs/.github/.github/workflows/security-advisory-reusable.yml@226dd5886d955e7e74351369ec09401d051683a4
-
-  pr-license-report:
-    if: github.event_name == 'pull_request'
-    uses: jae-labs/.github/.github/workflows/license-report-reusable.yml@3de011aa6d2feb5e6067f70cd0dfd0659ea82783
-
-  workflow-audit:
-    if: github.event_name == 'pull_request'
-    uses: jae-labs/.github/.github/workflows/workflow-audit.yml@55d82a01c65e92684ae20996fd7ae35875125e34
-
-  codeql-result:
-    name: Verify CodeQL result
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  shared-ci:
+    name: Organization CI
+    uses: jae-labs/.github/.github/workflows/ci-repo-sentinel.yml@7f25ce1d354202145904e981283935deb0e90b9e
     permissions:
+      contents: read
       actions: read
       checks: read
-    steps:
-      - uses: jae-labs/.github/.github/actions/codeql-verify@376fa008693e43c27d1f9c6c5559a3d3f7fa9863
-        with:
-          github-token: ${{ github.token }}
-
-  codeql-delta:
-    name: CodeQL baseline comparison (${{ matrix.language }})
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [actions, python]
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    permissions:
-      contents: read
-    steps:
-      - uses: jae-labs/.github/.github/actions/codeql-delta@376fa008693e43c27d1f9c6c5559a3d3f7fa9863
-        with:
-          language: ${{ matrix.language }}
-
-  dependency-review:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
       pull-requests: read
-    uses: ./.github/workflows/dependency-review.yml
+    secrets:
+      HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
 
   ci-gate:
-    # A branch push or manual run must never satisfy the protected PR check.
+    # Keep the protected check name while the reusable workflow evaluates every job.
     name: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'CI Gate' || 'Branch validation summary' }}
     if: ${{ always() }}
-    needs: [test, security-delta, pr-security-advisory, pr-license-report, workflow-audit, codeql-result, codeql-delta, dependency-review]
+    needs: shared-ci
     runs-on: ubuntu-latest
-    permissions: {}
+    timeout-minutes: 5
     steps:
-      - name: Record CI job start for Buildevents
-        id: honeycomb_job_started
-        continue-on-error: true
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        run: printf 'epoch=%s\n' "$(date +%s)" >> "$GITHUB_OUTPUT"
-
-
-      - name: Require all CI jobs to succeed
-        uses: jae-labs/.github/.github/actions/ci-gate-results@55d82a01c65e92684ae20996fd7ae35875125e34
+      - name: Require organization CI to pass
+        uses: jae-labs/.github/.github/actions/ci-gate-results@7f25ce1d354202145904e981283935deb0e90b9e
         with:
-          expected: >-
-            {
-              "test": "success",
-              "security-delta": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "pr-security-advisory": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "pr-license-report": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "workflow-audit": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "codeql-result": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "codeql-delta": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "dependency-review": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}"
-            }
-          actual: >-
-            {
-              "test": "${{ needs.test.result }}",
-              "security-delta": "${{ needs.security-delta.result }}",
-              "pr-security-advisory": "${{ needs.pr-security-advisory.result }}",
-              "pr-license-report": "${{ needs.pr-license-report.result }}",
-              "workflow-audit": "${{ needs.workflow-audit.result }}",
-              "codeql-result": "${{ needs.codeql-result.result }}",
-              "codeql-delta": "${{ needs.codeql-delta.result }}",
-              "dependency-review": "${{ needs.dependency-review.result }}"
-            }
-
-      - name: Set up Honeycomb Buildevents
-        id: honeycomb_buildevents
-        if: >-
-          ${{ !cancelled() && env.HONEYCOMB_API_KEY != '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]')) }}
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
-          BUILDEVENT_FILE: ${{ runner.temp }}/ci-job-buildevents.logfmt
-        uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # ratchet:honeycombio/gha-buildevents@v4.0.0
-        with:
-          apikey: ${{ env.HONEYCOMB_API_KEY }}
-          dataset: gha-builds
-          send-init-event: 'false'
-
-      - name: Publish Honeycomb job timing
-        if: ${{ !cancelled() && steps.honeycomb_buildevents.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 1
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        env:
-          BUILDEVENT_FILE: ${{ runner.temp }}/ci-job-buildevents.logfmt
-          CI_JOB_START: ${{ steps.honeycomb_job_started.outputs.epoch }}
-          CI_JOB_RESULT: ${{ job.status }}
-        run: |
-          set -euo pipefail
-          case "$CI_JOB_RESULT" in success|failure) ;; *) exit 0 ;; esac
-          [[ "$CI_JOB_START" =~ ^[0-9]+$ ]] || exit 0
-          # The upstream action's trace is shared by all jobs in the workflow.
-          # Emit a distinct job root and keep its GitHub metadata in the event.
-          trace_id=$(printf '%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB" "${CI_MATRIX:-}" | sha256sum 2>/dev/null | cut -c1-32) ||
-            trace_id=$(printf '%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB" "${CI_MATRIX:-}" | shasum -a 256 | cut -c1-32)
-          printf '\njob.status=%s\nci.signal=job\n' "$CI_JOB_RESULT" >> "$BUILDEVENT_FILE"
-          buildevents build "$trace_id" "$CI_JOB_START" "$CI_JOB_RESULT"
+          expected: '{"shared-ci":"success"}'
+          actual: '{"shared-ci":"${{ needs.shared-ci.result }}"}'
