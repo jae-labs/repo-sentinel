@@ -1,7 +1,7 @@
 name: Test scanner
 on:
   push:
-    branches-ignore: ['gh-readonly-queue/**']
+    branches: ['**']
     tags: ['**']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
