@@ -17,7 +17,7 @@ jobs:
       - name: Identify changes to the dependency graph or its check
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git diff --name-only -z "$BASE_SHA" HEAD -- 'pyproject.toml' '.github/workflows/dependency-review.yml' > "$RUNNER_TEMP/dependency-changes"
           if [[ -s "$RUNNER_TEMP/dependency-changes" ]]; then echo 'review=true' >> "$GITHUB_OUTPUT"; fi
@@ -25,7 +25,7 @@ jobs:
         if: steps.scope.outputs.review == 'true'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
-          base-ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          base-ref: ${{ github.event.pull_request.base.sha }}
           head-ref: ${{ github.sha }}
           fail-on-severity: high
           fail-on-scopes: runtime, development, unknown
