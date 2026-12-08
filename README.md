@@ -24,7 +24,7 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 2. In GitHub Actions, run the matching workflow on the branch you intend to scan.
 3. Open the workflow run's summary and artifacts for the results.
 
-The [Home Assistant dependencies](.github/workflows/homeassistant.yml) scan runs daily, on pushes to `main`, and on demand. The [CI tools](.github/workflows/ci-tools.yml) scan runs on demand.
+The [Home Assistant dependencies](.github/workflows/homeassistant.yml) scan runs daily, on pushes to `main`, and on demand. The [CI tools](.github/workflows/ci-tools.yml) scan runs daily and on demand.
 
 The CI tools inventory tracks selected tools installed directly in shared workflows. It is a snapshot and needs updating when tool versions change. It scans source repositories, not published binaries; the scanner currently permits one revision per repository, so it does not cover every version when the same tool is installed at multiple versions.
 
