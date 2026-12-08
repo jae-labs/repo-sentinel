@@ -1,6 +1,9 @@
 name: CI tools
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+      timezone: Europe/Dublin
 permissions:
   contents: read
 concurrency:
