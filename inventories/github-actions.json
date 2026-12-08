@@ -1,0 +1,158 @@
+[
+  {
+    "repo": "actions/attest",
+    "version": "1e69f48acb82d1966a394da916b4c1698aa569d6"
+  },
+  {
+    "repo": "actions/cache",
+    "version": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+  },
+  {
+    "repo": "actions/checkout",
+    "version": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+  },
+  {
+    "repo": "actions/dependency-review-action",
+    "version": "bbc44d14a204704ccc493733616cd1e93a0321ec"
+  },
+  {
+    "repo": "actions/deploy-pages",
+    "version": "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e"
+  },
+  {
+    "repo": "actions/download-artifact",
+    "version": "9000827ccba6bdab643e8b6fd33ac0654aef8333"
+  },
+  {
+    "repo": "actions/github-script",
+    "version": "3a2844b7e9c422d3c10d287c895573f7108da1b3"
+  },
+  {
+    "repo": "actions/setup-go",
+    "version": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5"
+  },
+  {
+    "repo": "actions/setup-node",
+    "version": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
+  },
+  {
+    "repo": "actions/setup-python",
+    "version": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+  },
+  {
+    "repo": "actions/upload-artifact",
+    "version": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+  },
+  {
+    "repo": "actions/upload-pages-artifact",
+    "version": "7b1f4a764d45c48632c6b24a0339c27f5614fb0b"
+  },
+  {
+    "repo": "aquasecurity/setup-trivy",
+    "version": "81e514348e19b6112ce2a7e3ecbafe19c1e1f567"
+  },
+  {
+    "repo": "aquasecurity/trivy-action",
+    "version": "ed142fd0673e97e23eac54620cfb913e5ce36c25"
+  },
+  {
+    "repo": "astral-sh/setup-uv",
+    "version": "36300bab3f61b84e19f32b6bd26b7897f3c7e951"
+  },
+  {
+    "repo": "cloudflare/wrangler-action",
+    "version": "953926a2e2182532811c01a25e53647d93bf07c0"
+  },
+  {
+    "repo": "codecov/codecov-action",
+    "version": "303a32d7a59b442fa8d48b6a1cc6825c09c847a5"
+  },
+  {
+    "repo": "crazy-max/ghaction-github-pages",
+    "version": "df5cc2bfa78282ded844b354faee141f06b41865"
+  },
+  {
+    "repo": "dependabot/fetch-metadata",
+    "version": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98"
+  },
+  {
+    "repo": "docker/build-push-action",
+    "version": "263435318d21b8e681c14492fe198d362a7d2c83"
+  },
+  {
+    "repo": "docker/login-action",
+    "version": "5e57cd118135c172c3672efd75eb46360885c0ef"
+  },
+  {
+    "repo": "docker/setup-buildx-action",
+    "version": "e468171a9de216ec08956ac3ada2f0791b6bd435"
+  },
+  {
+    "repo": "docker/setup-qemu-action",
+    "version": "c7c53464625b32c7a7e944ae62b3e17d2b600130"
+  },
+  {
+    "repo": "golangci/golangci-lint-action",
+    "version": "ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a"
+  },
+  {
+    "repo": "hacs/action",
+    "version": "d556e736723344f83838d08488c983a15381059a"
+  },
+  {
+    "repo": "hashicorp/setup-terraform",
+    "version": "dfe3c3f87815947d99a8997f908cb6525fc44e9e"
+  },
+  {
+    "repo": "home-assistant/actions",
+    "version": "9e9565e68f5a70d874202871f4c4064d23814235"
+  },
+  {
+    "repo": "honeycombio/gha-buildevents",
+    "version": "1dad608d8534ec0fdf57e7503ceb8256b5ddc531"
+  },
+  {
+    "repo": "jae-labs/.github",
+    "version": "505a22d0d334e8870aec8e726814371ed16afadf"
+  },
+  {
+    "repo": "jdx/mise-action",
+    "version": "7e2b3c3d1450331892809a84e22e30e3f52c1e92"
+  },
+  {
+    "repo": "luiz1361/github-profile-3d-contrib",
+    "version": "f234ae01c07dcb685fd5f259ffc24bacb1fe7314"
+  },
+  {
+    "repo": "luiz1361/snk",
+    "version": "a041d6c27ba561a39f5be9c26a784812765e434b"
+  },
+  {
+    "repo": "ncipollo/release-action",
+    "version": "b7eabc95ff50cbeeedec83973935c8f306dfcd0b"
+  },
+  {
+    "repo": "oven-sh/setup-bun",
+    "version": "735343b667d3e6f658f44d0eca948eb6282f2b76"
+  },
+  {
+    "repo": "Platane/snk",
+    "version": "d8f6715049803e982ee5ff501b6b9b7d5deeb09b"
+  },
+  {
+    "repo": "pnpm/action-setup",
+    "version": "73e46992e05b19abd31f2f3c20e0e7370d762115"
+  },
+  {
+    "repo": "securego/gosec",
+    "version": "5eb1d104ef85ff2c905c877eb600e8c1dee33a22"
+  },
+  {
+    "repo": "supabase/setup-cli",
+    "version": "689adcfb80d947100a1eab127289b97d1fb07b13"
+  },
+  {
+    "repo": "terraform-linters/setup-tflint",
+    "version": "6ffdbaa3be476b3431f7275c26966ef32ff60337"
+  }
+]
