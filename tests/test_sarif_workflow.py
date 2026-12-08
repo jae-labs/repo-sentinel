@@ -13,7 +13,7 @@ class SarifWorkflowTests(unittest.TestCase):
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
         shared = re.compile(r'    uses: jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@(main)')
         pins = []
-        for caller in ('github-actions.yml', 'homeassistant.yml', 'terraform-providers.yml'):
+        for caller in ('ci-tools.yml', 'homeassistant.yml'):
             content = (workflows / caller).read_text(encoding='utf-8')
             matches = [match[1] for line in content.splitlines() if (match := shared.fullmatch(line))]
             self.assertEqual(len(matches), 1, f'{caller} must use the central main scanner')
