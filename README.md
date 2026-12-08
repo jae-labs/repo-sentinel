@@ -20,12 +20,16 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 
 ## Quick Start
 
-1. Add targets to [`inventories/generic.json`](inventories/generic.json). The inventory is initially empty; see [`inventories/homeassistant.json`](inventories/homeassistant.json) for existing targets.
-2. Commit and push the inventory changes to the branch you intend to scan.
-3. In GitHub Actions, run [Generic repository scan](https://github.com/jae-labs/repo-sentinel/actions/workflows/generic.yml) on that branch.
-4. Open the workflow run's summary and artifacts for the results.
+1. Choose an inventory in `inventories/`: Home Assistant or CI tools.
+2. In GitHub Actions, run the matching workflow on the branch you intend to scan.
+3. Open the workflow run's summary and artifacts for the results.
 
-The [Home Assistant dependencies](https://github.com/jae-labs/repo-sentinel/actions/workflows/homeassistant.yml) scan uses [`inventories/homeassistant.json`](inventories/homeassistant.json). It runs daily, on pushes to `main`, and on demand.
+| Scan | Inventory | Schedule (UTC) | Other triggers |
+| --- | --- | --- | --- |
+| [Home Assistant dependencies](.github/workflows/homeassistant.yml) | [Home Assistant](inventories/homeassistant.json) | Daily at 03:00 | Push to `main`, manual |
+| [CI tools](.github/workflows/ci-tools.yml) | [CI tools](inventories/ci-tools.json) | Daily at 03:00 | Manual |
+
+The CI tools inventory tracks selected tools installed directly in shared workflows. It is a snapshot and needs updating when tool versions change. It scans source repositories, not published binaries; the scanner currently permits one revision per repository, so it does not cover every version when the same tool is installed at multiple versions.
 
 ## Inventory
 
@@ -61,10 +65,12 @@ uv run --locked mypy
 uv run --locked python -m unittest discover -s tests -v
 ```
 
-Validate an inventory locally by supplying the output file expected by the GitHub Actions CLI:
+Validate both inventories locally by supplying the output file expected by the GitHub Actions CLI:
 
 ```sh
-GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory inventories/generic.json
+for inventory in inventories/*.json; do
+  GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory "$inventory"
+done
 ```
 
 CI also validates workflows with actionlint. Honeycomb build events are optional and do not block CI.
@@ -76,9 +82,8 @@ sentinel/                            scanner orchestration, reports, and aggrega
 inventories/                         scan target inventories
 tests/                               unit tests
 .github/workflows/ci.yml             quality checks
-.github/workflows/generic.yml        on-demand generic repository scan
-.github/workflows/homeassistant.yml  Home Assistant dependency scan
-.github/workflows/reusable-scan.yml  reusable scanning workflow
+.github/workflows/ci-tools.yml       daily CI tools scan
+.github/workflows/homeassistant.yml  daily Home Assistant dependency scan
 pyproject.toml                       Python dependencies and tool configuration
 ```
 

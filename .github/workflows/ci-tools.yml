@@ -1,10 +1,12 @@
-name: Generic repository scan
+name: CI tools
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
 permissions:
   contents: read
 concurrency:
-  group: generic-scans
+  group: ci-tools-scans
   cancel-in-progress: false
 jobs:
   scan:
@@ -12,4 +14,4 @@ jobs:
     secrets:
       HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
     with:
-      inventory: inventories/generic.json
+      inventory: inventories/ci-tools.json

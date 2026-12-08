@@ -3,7 +3,7 @@
 ## Overview
 
 - Python 3.14 security scanning orchestrator (`sentinel/`) that scans public GitHub repositories and container images using Trivy, OSV-Scanner, Semgrep, Bandit, and Hadolint via GitHub Actions.
-- Scan targets live in `inventories/` (`generic.json`, `homeassistant.json`); unit tests live in `tests/`; workflows live in `.github/workflows/`.
+- Scan targets live in `inventories/` (Home Assistant and CI tools); unit tests live in `tests/`; workflows live in `.github/workflows/`.
 
 ## Commands
 
@@ -11,7 +11,7 @@
 - `ruff check && ruff format --check` — lint and format check
 - `mypy` — type-check `sentinel/`
 - `python3 -m unittest discover -s tests -v` — run unit tests
-- `GITHUB_OUTPUT=/dev/null python3 -m sentinel inventory inventories/generic.json` — validate an inventory locally
+- `GITHUB_OUTPUT=/dev/null python3 -m sentinel inventory inventories/ci-tools.json` — validate an inventory locally
 - `lefthook run pre-commit` — run configured pre-commit checks (`lefthook.yml`)
 
 ## Constraints
