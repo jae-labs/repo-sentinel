@@ -9,14 +9,14 @@ from pathlib import Path
 
 
 class SarifWorkflowTests(unittest.TestCase):
-    def test_scanner_callers_share_one_exact_central_revision(self):
+    def test_scanner_callers_share_central_main(self):
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
-        shared = re.compile(r'    uses: jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@([0-9a-f]{40})')
+        shared = re.compile(r'    uses: jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@(main)')
         pins = []
         for caller in ('generic.yml', 'homeassistant.yml'):
             content = (workflows / caller).read_text(encoding='utf-8')
             matches = [match[1] for line in content.splitlines() if (match := shared.fullmatch(line))]
-            self.assertEqual(len(matches), 1, f'{caller} must use one exact scanner revision')
+            self.assertEqual(len(matches), 1, f'{caller} must use the central main scanner')
             pins.extend(matches)
         self.assertEqual(len(set(pins)), 1, 'Both callers must use the same scanner revision')
 
