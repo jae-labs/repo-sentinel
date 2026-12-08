@@ -27,6 +27,9 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 
 The [Home Assistant dependencies](https://github.com/jae-labs/repo-sentinel/actions/workflows/homeassistant.yml) scan uses [`inventories/homeassistant.json`](inventories/homeassistant.json). It runs daily, on pushes to `main`, and on demand.
 
+
+The [GitHub Actions dependencies](.github/workflows/github-actions.yml) and [Terraform provider dependencies](.github/workflows/terraform-providers.yml) workflows scan separate inventories on demand. The action inventory is a snapshot of repository references observed in the default-branch workflows and composite actions of the accessible jae-labs and luiz1361 repositories on 2026-12-08. It pins a single observed revision per source repository, so it does not cover every revision when a repository is used at multiple revisions. Review and update it when workflow dependencies change. The provider inventory records the locked versions in jae-labs/terraform; example Terraform files without a lock are excluded. Both inventories scan source repositories, not published action bundles or provider binaries.
+
 ## Inventory
 
 Inventories are JSON arrays. Targets require `repo` (`owner/repository`) and `version` (a tag or commit).
