@@ -1,0 +1,50 @@
+[
+  {
+    "repo": "anchore/syft",
+    "version": "v1.57.2"
+  },
+  {
+    "repo": "aquasecurity/trivy",
+    "version": "v0.77.0"
+  },
+  {
+    "repo": "dotenv-linter/dotenv-linter",
+    "version": "v4.0.0"
+  },
+  {
+    "repo": "gitleaks/gitleaks",
+    "version": "v8.28.0"
+  },
+  {
+    "repo": "google/osv-scanner",
+    "version": "v2.7.1"
+  },
+  {
+    "repo": "hadolint/hadolint",
+    "version": "v2.15.1"
+  },
+  {
+    "repo": "JohnnyMorganz/StyLua",
+    "version": "v2.6.0"
+  },
+  {
+    "repo": "koalaman/shellcheck",
+    "version": "v0.11.0"
+  },
+  {
+    "repo": "PyCQA/bandit",
+    "version": "1.9.4"
+  },
+  {
+    "repo": "rhysd/actionlint",
+    "version": "v1.7.12"
+  },
+  {
+    "repo": "semgrep/semgrep",
+    "version": "v1.185.0"
+  },
+  {
+    "repo": "zizmorcore/zizmor",
+    "version": "v1.33.1"
+  }
+]
