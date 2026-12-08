@@ -12,7 +12,7 @@ class SarifWorkflowTests(unittest.TestCase):
     def test_scanner_callers_share_central_main(self):
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
         shared = re.compile(
-            r'    uses: jae-labs/\.github/\.github/workflows/reusable-ops-repo-sentinel-scan\.yml@(main)'
+            r'    uses: jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@(main)'
         )
         pins = []
         for caller in ('ci-tools.yml', 'homeassistant.yml'):
