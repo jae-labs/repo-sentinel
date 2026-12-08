@@ -14,5 +14,7 @@ concurrency:
 jobs:
   scan:
     uses: jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@main
+    secrets:
+      HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
     with:
       inventory: inventories/homeassistant.json
