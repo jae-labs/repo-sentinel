@@ -20,13 +20,13 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 
 ## Quick Start
 
-1. Choose an inventory in `inventories/`: Home Assistant, GitHub Actions, or Terraform providers.
+1. Choose an inventory in `inventories/`: Home Assistant or CI tools.
 2. In GitHub Actions, run the matching workflow on the branch you intend to scan.
 3. Open the workflow run's summary and artifacts for the results.
 
-The [Home Assistant dependencies](.github/workflows/homeassistant.yml) scan runs daily, on pushes to `main`, and on demand. The [GitHub Actions dependencies](.github/workflows/github-actions.yml) and [Terraform provider dependencies](.github/workflows/terraform-providers.yml) workflows run on demand.
+The [Home Assistant dependencies](.github/workflows/homeassistant.yml) scan runs daily, on pushes to `main`, and on demand. The [CI tools](.github/workflows/ci-tools.yml) scan runs on demand.
 
-The action inventory is a snapshot of repository references observed in the default-branch workflows and composite actions of the accessible jae-labs and luiz1361 repositories on 2026-12-08. It pins a single observed revision per source repository, so it does not cover every revision when a repository is used at multiple revisions. Review and update it when workflow dependencies change. The provider inventory records the locked versions in jae-labs/terraform; example Terraform files without a lock are excluded. Both inventories scan source repositories, not published action bundles or provider binaries.
+The CI tools inventory tracks selected tools installed directly in shared workflows. It is a snapshot and needs updating when tool versions change. It scans source repositories, not published binaries; the scanner currently permits one revision per repository, so it does not cover every version when the same tool is installed at multiple versions.
 
 ## Inventory
 
@@ -65,7 +65,7 @@ uv run --locked python -m unittest discover -s tests -v
 Validate an inventory locally by supplying the output file expected by the GitHub Actions CLI:
 
 ```sh
-GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory inventories/github-actions.json
+GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory inventories/ci-tools.json
 ```
 
 CI also validates workflows with actionlint. Honeycomb build events are optional and do not block CI.
@@ -77,8 +77,7 @@ sentinel/                            scanner orchestration, reports, and aggrega
 inventories/                         scan target inventories
 tests/                               unit tests
 .github/workflows/ci.yml             quality checks
-.github/workflows/github-actions.yml  GitHub Actions dependency scan
-.github/workflows/terraform-providers.yml  Terraform provider dependency scan
+.github/workflows/ci-tools.yml        on-demand CI tools scan
 .github/workflows/homeassistant.yml  Home Assistant dependency scan
 pyproject.toml                       Python dependencies and tool configuration
 ```
