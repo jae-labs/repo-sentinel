@@ -10,8 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan:
-    uses: jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@main
-    secrets:
-      HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
+    uses: jae-labs/.github/.github/workflows/reusable-ops-repo-sentinel-scan.yml@main
+
     with:
       inventory: inventories/ci-tools.json
