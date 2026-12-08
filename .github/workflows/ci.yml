@@ -22,6 +22,7 @@ jobs:
       pull-requests: read
     with:
       python-version-file: .python-version
+      use-uv: true
       make-target: ci
 
   ci-gate:

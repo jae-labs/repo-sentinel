@@ -1,7 +1,8 @@
 .PHONY: ci
 
 ci:
-	python3 -m pip install --group dev
-	ruff check && ruff format --check
-	mypy
-	pytest
+	uv sync --locked --python "$$(command -v python3)"
+	uv run --locked ruff check
+	uv run --locked ruff format --check
+	uv run --locked mypy
+	uv run --locked pytest
