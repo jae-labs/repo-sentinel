@@ -20,15 +20,13 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 
 ## Quick Start
 
-1. Add targets to [`inventories/generic.json`](inventories/generic.json). The inventory is initially empty; see [`inventories/homeassistant.json`](inventories/homeassistant.json) for existing targets.
-2. Commit and push the inventory changes to the branch you intend to scan.
-3. In GitHub Actions, run [Generic repository scan](https://github.com/jae-labs/repo-sentinel/actions/workflows/generic.yml) on that branch.
-4. Open the workflow run's summary and artifacts for the results.
+1. Choose an inventory in `inventories/`: Home Assistant, GitHub Actions, or Terraform providers.
+2. In GitHub Actions, run the matching workflow on the branch you intend to scan.
+3. Open the workflow run's summary and artifacts for the results.
 
-The [Home Assistant dependencies](https://github.com/jae-labs/repo-sentinel/actions/workflows/homeassistant.yml) scan uses [`inventories/homeassistant.json`](inventories/homeassistant.json). It runs daily, on pushes to `main`, and on demand.
+The [Home Assistant dependencies](.github/workflows/homeassistant.yml) scan runs daily, on pushes to `main`, and on demand. The [GitHub Actions dependencies](.github/workflows/github-actions.yml) and [Terraform provider dependencies](.github/workflows/terraform-providers.yml) workflows run on demand.
 
-
-The [GitHub Actions dependencies](.github/workflows/github-actions.yml) and [Terraform provider dependencies](.github/workflows/terraform-providers.yml) workflows scan separate inventories on demand. The action inventory is a snapshot of repository references observed in the default-branch workflows and composite actions of the accessible jae-labs and luiz1361 repositories on 2026-12-08. It pins a single observed revision per source repository, so it does not cover every revision when a repository is used at multiple revisions. Review and update it when workflow dependencies change. The provider inventory records the locked versions in jae-labs/terraform; example Terraform files without a lock are excluded. Both inventories scan source repositories, not published action bundles or provider binaries.
+The action inventory is a snapshot of repository references observed in the default-branch workflows and composite actions of the accessible jae-labs and luiz1361 repositories on 2026-12-08. It pins a single observed revision per source repository, so it does not cover every revision when a repository is used at multiple revisions. Review and update it when workflow dependencies change. The provider inventory records the locked versions in jae-labs/terraform; example Terraform files without a lock are excluded. Both inventories scan source repositories, not published action bundles or provider binaries.
 
 ## Inventory
 
@@ -67,7 +65,7 @@ uv run --locked python -m unittest discover -s tests -v
 Validate an inventory locally by supplying the output file expected by the GitHub Actions CLI:
 
 ```sh
-GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory inventories/generic.json
+GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory inventories/github-actions.json
 ```
 
 CI also validates workflows with actionlint. Honeycomb build events are optional and do not block CI.
@@ -79,9 +77,9 @@ sentinel/                            scanner orchestration, reports, and aggrega
 inventories/                         scan target inventories
 tests/                               unit tests
 .github/workflows/ci.yml             quality checks
-.github/workflows/generic.yml        on-demand generic repository scan
+.github/workflows/github-actions.yml  GitHub Actions dependency scan
+.github/workflows/terraform-providers.yml  Terraform provider dependency scan
 .github/workflows/homeassistant.yml  Home Assistant dependency scan
-.github/workflows/reusable-scan.yml  reusable scanning workflow
 pyproject.toml                       Python dependencies and tool configuration
 ```
 
