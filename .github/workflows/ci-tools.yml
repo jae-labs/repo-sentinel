@@ -1,0 +1,15 @@
+name: CI tools
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-tools-scans
+  cancel-in-progress: false
+jobs:
+  scan:
+    uses: jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@main
+    secrets:
+      HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
+    with:
+      inventory: inventories/ci-tools.json
