@@ -45,26 +45,26 @@ Missing or invalid required reports fail the run after the combined summary is w
 
 ## Local Development
 
-Use the Python version in [`.python-version`](.python-version). Requirements and development dependencies are in
+Use the Python version in [`.python-version`](.python-version). Use uv to install from the committed `uv.lock`. Requirements and development dependencies are in
 [`pyproject.toml`](pyproject.toml):
 
 ```sh
-python3 -m pip install --group dev
+uv sync --locked --group dev
 ```
 
 Run the local checks:
 
 ```sh
-ruff check
-ruff format --check
-mypy
-python3 -m unittest discover -s tests -v
+uv run --locked ruff check
+uv run --locked ruff format --check
+uv run --locked mypy
+uv run --locked python -m unittest discover -s tests -v
 ```
 
 Validate an inventory locally by supplying the output file expected by the GitHub Actions CLI:
 
 ```sh
-GITHUB_OUTPUT=/dev/null python3 -m sentinel inventory inventories/generic.json
+GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory inventories/generic.json
 ```
 
 CI also validates workflows with actionlint. Honeycomb build events are optional and do not block CI.
