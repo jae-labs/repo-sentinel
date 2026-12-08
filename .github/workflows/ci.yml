@@ -13,7 +13,7 @@ concurrency:
 jobs:
   shared-ci:
     name: Organization CI
-    uses: jae-labs/.github/.github/workflows/ci-repo-sentinel.yml@28db4b8840b9874ddf9e7cbddc396cf236abcbaf
+    uses: jae-labs/.github/.github/workflows/ci-repo-sentinel.yml@main
     permissions:
       contents: read
       actions: read
