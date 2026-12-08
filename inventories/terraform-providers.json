@@ -1,0 +1,30 @@
+[
+  {
+    "repo": "cloudflare/terraform-provider-cloudflare",
+    "version": "5.30.0"
+  },
+  {
+    "repo": "DopplerHQ/terraform-provider-doppler",
+    "version": "1.24.0"
+  },
+  {
+    "repo": "integrations/terraform-provider-github",
+    "version": "6.13.0"
+  },
+  {
+    "repo": "honeycombio/terraform-provider-honeycombio",
+    "version": "0.58.0"
+  },
+  {
+    "repo": "oracle/terraform-provider-oci",
+    "version": "9.15.0"
+  },
+  {
+    "repo": "jianyuan/terraform-provider-sentry",
+    "version": "0.18.0"
+  },
+  {
+    "repo": "tailscale/terraform-provider-tailscale",
+    "version": "0.30.0"
+  }
+]
