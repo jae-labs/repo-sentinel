@@ -46,5 +46,119 @@
   {
     "repo": "zizmorcore/zizmor",
     "version": "v1.33.1"
+  },
+  {
+    "repo": "actions/attest",
+    "version": "1e69f48acb82d1966a394da916b4c1698aa569d6",
+    "kind": "github-action",
+    "source_commit": "1e69f48acb82d1966a394da916b4c1698aa569d6"
+  },
+  {
+    "repo": "actions/cache",
+    "version": "9255dc7a253b0ccc959486e2bca901246202afeb",
+    "kind": "github-action",
+    "source_commit": "9255dc7a253b0ccc959486e2bca901246202afeb"
+  },
+  {
+    "repo": "actions/dependency-review-action",
+    "version": "bbc44d14a204704ccc493733616cd1e93a0321ec",
+    "kind": "github-action",
+    "source_commit": "bbc44d14a204704ccc493733616cd1e93a0321ec"
+  },
+  {
+    "repo": "actions/download-artifact",
+    "version": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
+    "kind": "github-action",
+    "source_commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333"
+  },
+  {
+    "repo": "actions/setup-go",
+    "version": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
+    "kind": "github-action",
+    "source_commit": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5"
+  },
+  {
+    "repo": "actions/setup-python",
+    "version": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+    "kind": "github-action",
+    "source_commit": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+  },
+  {
+    "repo": "actions/upload-artifact",
+    "version": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "kind": "github-action",
+    "source_commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+  },
+  {
+    "repo": "aquasecurity/setup-trivy",
+    "version": "81e514348e19b6112ce2a7e3ecbafe19c1e1f567",
+    "kind": "github-action",
+    "source_commit": "81e514348e19b6112ce2a7e3ecbafe19c1e1f567"
+  },
+  {
+    "repo": "astral-sh/setup-uv",
+    "version": "36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+    "kind": "github-action",
+    "source_commit": "36300bab3f61b84e19f32b6bd26b7897f3c7e951"
+  },
+  {
+    "repo": "cloudflare/wrangler-action",
+    "version": "953926a2e2182532811c01a25e53647d93bf07c0",
+    "kind": "github-action",
+    "source_commit": "953926a2e2182532811c01a25e53647d93bf07c0"
+  },
+  {
+    "repo": "codecov/codecov-action",
+    "version": "303a32d7a59b442fa8d48b6a1cc6825c09c847a5",
+    "kind": "github-action",
+    "source_commit": "303a32d7a59b442fa8d48b6a1cc6825c09c847a5"
+  },
+  {
+    "repo": "dependabot/fetch-metadata",
+    "version": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98",
+    "kind": "github-action",
+    "source_commit": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98"
+  },
+  {
+    "repo": "hacs/action",
+    "version": "d556e736723344f83838d08488c983a15381059a",
+    "kind": "github-action",
+    "source_commit": "d556e736723344f83838d08488c983a15381059a"
+  },
+  {
+    "repo": "hashicorp/setup-terraform",
+    "version": "dfe3c3f87815947d99a8997f908cb6525fc44e9e",
+    "kind": "github-action",
+    "source_commit": "dfe3c3f87815947d99a8997f908cb6525fc44e9e"
+  },
+  {
+    "repo": "home-assistant/actions",
+    "version": "9e9565e68f5a70d874202871f4c4064d23814235",
+    "kind": "github-action",
+    "source_commit": "9e9565e68f5a70d874202871f4c4064d23814235"
+  },
+  {
+    "repo": "oven-sh/setup-bun",
+    "version": "0c5077e51419868618aeaa5fe8019c62421857d6",
+    "kind": "github-action",
+    "source_commit": "0c5077e51419868618aeaa5fe8019c62421857d6"
+  },
+  {
+    "repo": "pnpm/action-setup",
+    "version": "73e46992e05b19abd31f2f3c20e0e7370d762115",
+    "kind": "github-action",
+    "source_commit": "73e46992e05b19abd31f2f3c20e0e7370d762115"
+  },
+  {
+    "repo": "supabase/setup-cli",
+    "version": "689adcfb80d947100a1eab127289b97d1fb07b13",
+    "kind": "github-action",
+    "source_commit": "689adcfb80d947100a1eab127289b97d1fb07b13"
+  },
+  {
+    "repo": "terraform-linters/setup-tflint",
+    "version": "6ffdbaa3be476b3431f7275c26966ef32ff60337",
+    "kind": "github-action",
+    "source_commit": "6ffdbaa3be476b3431f7275c26966ef32ff60337"
   }
 ]
