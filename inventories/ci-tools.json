@@ -54,12 +54,6 @@
     "source_commit": "1e69f48acb82d1966a394da916b4c1698aa569d6"
   },
   {
-    "repo": "actions/cache",
-    "version": "9255dc7a253b0ccc959486e2bca901246202afeb",
-    "kind": "github-action",
-    "source_commit": "9255dc7a253b0ccc959486e2bca901246202afeb"
-  },
-  {
     "repo": "actions/dependency-review-action",
     "version": "bbc44d14a204704ccc493733616cd1e93a0321ec",
     "kind": "github-action",
