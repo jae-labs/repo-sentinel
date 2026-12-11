@@ -1,24 +1,22 @@
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 
 class SarifWorkflowTests(unittest.TestCase):
     def test_scanner_callers_share_central_main(self):
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
-        shared = re.compile(r'    uses: jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@(main)')
-        pins = []
+        expected = 'jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@main'
         for caller in ('ci-tools.yml', 'homeassistant.yml'):
-            content = (workflows / caller).read_text(encoding='utf-8')
-            matches = [match[1] for line in content.splitlines() if (match := shared.fullmatch(line))]
-            self.assertEqual(len(matches), 1, f'{caller} must use the central main scanner')
-            pins.extend(matches)
-        self.assertEqual(len(set(pins)), 1, 'All callers must use the same scanner revision')
+            with self.subTest(caller=caller):
+                workflow = yaml.safe_load((workflows / caller).read_text(encoding='utf-8'))
+                self.assertEqual(workflow['jobs']['scan']['uses'], expected)
 
     def test_exports_available_findings_without_rerunning_scanners(self):
         repo = Path(__file__).resolve().parents[1]
