@@ -98,7 +98,7 @@ class OfflineReportsTests(unittest.TestCase):
         write_json(self.folder / 'status.json', dict(self.status, platform='linux/amd64'))
         self.assertIn('Trivy image unavailable', aggregate_reports([self.target], self.root).markdown)
 
-    def test_missing_sarif_notes_only_expect_accepted_specialized_reports(self):
+    def test_accepted_reports_list_missing_sarif_exports(self):
         for filename in ('results.json', 'image-results.json'):
             write_json(self.folder / filename, {'SchemaVersion': 2, 'Results': []})
         (self.folder / 'image-scan.log').write_text('Synthetic image log.', encoding='utf-8')
@@ -120,14 +120,6 @@ class OfflineReportsTests(unittest.TestCase):
         )
         for filename in ('results.sarif', 'image-results.sarif'):
             (self.folder / filename).touch()
-
-        write_json(self.folder / 'status.json', dict(self.status, specialized_outcome='failure'))
-        failed = aggregate_reports([self.target], self.root)
-        self.assertEqual(failed.incomplete_targets, 1)
-        self.assertIn('specialized scans unavailable', failed.markdown)
-        self.assertIn('SARIF missing: semgrep.sarif', failed.markdown)
-        self.assertNotIn('bandit.sarif', failed.markdown)
-        self.assertNotIn('osv.sarif', failed.markdown)
 
         write_json(self.folder / 'status.json', self.status)
         accepted = aggregate_reports([self.target], self.root)

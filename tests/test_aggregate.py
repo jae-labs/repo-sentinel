@@ -1,7 +1,6 @@
 import json
 import tempfile
 import unittest
-from itertools import permutations
 from pathlib import Path
 
 from sentinel.aggregate import aggregate_reports, combined_report, group_priorities, priority_table, summary_excerpt
@@ -219,79 +218,10 @@ class CombinedReportTests(unittest.TestCase):
         self.assertIn('| HIGH | a/source | Source | CVE-2026-2000 |', table)
         self.assertLess(table.index('| CRITICAL | z/image |'), table.index('| CRITICAL | a/source |'))
 
-    def test_priority_advisory_summary_is_independent_of_report_order(self):
-        advisory = {
-            'repo': 'example/project',
-            'scanner': 'Trivy source',
-            'kind': 'advisory',
-            'severity': 'CRITICAL',
-            'id': 'CVE-2099-0010',
-            'target': 'requirements.txt',
-            'package': 'package-a',
-            'installed': '1',
-            'fixed': '2',
-            'title': 'First package report',
-        }
-        other = dict(advisory, package='package-b', title='Second package report')
-        missing_fix = dict(advisory, package='package-0', fixed='—')
-        high = dict(advisory, severity='HIGH', package='another-package', fixed='3')
-        expected = priority_table(group_priorities([advisory, other, missing_fix, high]))
-
-        self.assertIn('First package report | package-a (+3) | 1 → 2', expected)
-        for ordered in permutations([advisory, other, missing_fix, high]):
-            self.assertEqual(priority_table(group_priorities(list(ordered))), expected)
-
-    def test_priority_cutoff_is_stable_when_distinct_rules_share_display_columns(self):
-        finding = {
-            'repo': 'fixture/project',
-            'scanner': 'Fixture scanner',
-            'kind': 'rule',
-            'severity': 'HIGH',
-            'id': 'fixture-rule',
-            'package': 'example package',
-            'installed': '1',
-            'fixed': '2',
-        }
-        rows = [
-            dict(finding, target=f'fixture/{name}.txt', title=f'{name} display detail')
-            for name in ('alpha', 'bravo', 'charlie')
-        ]
-
-        expected = priority_table(group_priorities(rows))
-        self.assertIn('Showing 2 of 3 grouped findings.', expected)
-        self.assertIn('alpha display detail', expected)
-        self.assertIn('bravo display detail', expected)
-        self.assertNotIn('charlie display detail', expected)
-        for ordered in permutations(rows):
-            self.assertEqual(priority_table(group_priorities(list(ordered))), expected)
-
     def test_excerpt_is_bounded_and_utf8_safe(self):
         excerpt = summary_excerpt(('hello é\n' * 100), byte_limit=200)
         self.assertLessEqual(len(excerpt.encode()), 200)
         self.assertIn('Summary truncated', excerpt)
-
-    def test_excerpt_closes_repository_coverage_before_artifact_notice(self):
-        targets = [Target(f'example/project-{index}', 'vé1') for index in range(8)]
-        with tempfile.TemporaryDirectory() as tmp:
-            report = combined_report(targets, Path(tmp))
-
-        first_row_end = report.index('\n', report.index('| example/project-0'))
-        limit = len(report[:first_row_end].encode()) + 130
-        excerpt = summary_excerpt(report, byte_limit=limit)
-
-        self.assertIn('<summary>Repository coverage</summary>', excerpt)
-        self.assertIn('| example/project-0 | vé1 |', excerpt)
-        self.assertNotIn('example/project-7', excerpt)
-        self.assertIn('</details>\n\n**Summary truncated.', excerpt)
-        self.assertLessEqual(len(excerpt.encode()), limit)
-        self.assertEqual(summary_excerpt(report, byte_limit=len(report.encode())), report)
-
-    def test_excerpt_respects_budgets_smaller_than_the_artifact_notice(self):
-        report = 'Summary with UTF-8: café\n' * 40
-        for limit in (0, 1, 16, 20, 40, 80):
-            with self.subTest(limit=limit):
-                self.assertLessEqual(len(summary_excerpt(report, byte_limit=limit).encode()), limit)
-        self.assertIn('Summary truncated', summary_excerpt(report, byte_limit=40))
 
     def test_empty_inventory(self):
         self.assertIn('No targets configured', combined_report([], Path('/nonexistent')))
@@ -300,121 +230,6 @@ class CombinedReportTests(unittest.TestCase):
         result = aggregate_reports([Target('a/b', 'v1')], Path('/nonexistent'))
         self.assertEqual(result.incomplete_targets, 1)
         self.assertIn('0/1 Trivy source reports', result.markdown)
-        self.assertIn('Coverage gaps mean no clean result can be inferred.', result.markdown)
-
-    def test_empty_shortlist_distinguishes_complete_reports_from_coverage_gaps(self):
-        target = Target('fixture/project', 'v1')
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            folder = root / 'scan-0'
-            folder.mkdir()
-            reports = {
-                'status.json': {
-                    'repository': target.repo,
-                    'version': target.version,
-                    'clone_outcome': 'success',
-                    'scan_outcome': 'success',
-                    'semgrep_outcome': 'success',
-                    'specialized_outcome': 'success',
-                },
-                'revision.json': {
-                    'repository': target.repo,
-                    'requested_version': target.version,
-                    'commit': 'abc',
-                    'matched_version': True,
-                },
-                'results.json': {'SchemaVersion': 2, 'Results': []},
-                'diagnostics.json': {'available': True, 'errors': [], 'dependency_files': 1},
-                'semgrep.json': {'scanner': 'semgrep', 'errors': 0, 'findings': [], 'skipped_files': 0},
-                'specialized.json': {
-                    'scanner': 'specialized',
-                    'findings': [],
-                    'coverage': [
-                        {'scanner': name, 'status': 'completed', 'detail': 'Checked.'}
-                        for name in ('OSV-Scanner', 'Bandit', 'Hadolint')
-                    ],
-                },
-            }
-            for filename, report in reports.items():
-                (folder / filename).write_text(json.dumps(report), encoding='utf-8')
-            for filename in ('results.sarif', 'semgrep.sarif', 'osv.sarif', 'bandit.sarif'):
-                (folder / filename).touch()
-
-            complete = aggregate_reports([target], root)
-            self.assertEqual(complete.incomplete_targets, 0)
-            self.assertIn('0 targets with coverage gaps', complete.markdown)
-            self.assertIn('No critical or high findings reported.', complete.markdown)
-
-            (folder / 'diagnostics.json').write_text(
-                json.dumps({'available': True, 'errors': ['Synthetic scanner error'], 'dependency_files': 1}),
-                encoding='utf-8',
-            )
-            partial = aggregate_reports([target], root)
-            self.assertEqual(partial.incomplete_targets, 0)
-            self.assertIn('1 targets with coverage gaps', partial.markdown)
-            self.assertIn('Coverage gaps mean no clean result can be inferred.', partial.markdown)
-            self.assertNotIn('No critical or high findings reported.', partial.markdown)
-
-    def test_incomplete_source_diagnostics_do_not_look_like_a_clean_report(self):
-        target = Target('fixture/project', 'v1')
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            folder = root / 'scan-0'
-            folder.mkdir()
-            reports = {
-                'status.json': {
-                    'repository': target.repo,
-                    'version': target.version,
-                    'clone_outcome': 'success',
-                    'scan_outcome': 'success',
-                    'semgrep_outcome': 'success',
-                    'specialized_outcome': 'success',
-                },
-                'revision.json': {
-                    'repository': target.repo,
-                    'requested_version': target.version,
-                    'commit': 'fixture',
-                    'matched_version': True,
-                },
-                'results.json': {'SchemaVersion': 2, 'Results': []},
-                'semgrep.json': {'scanner': 'semgrep', 'errors': 0, 'findings': [], 'skipped_files': 0},
-                'specialized.json': {
-                    'scanner': 'specialized',
-                    'findings': [],
-                    'coverage': [
-                        {'scanner': name, 'status': 'not applicable', 'detail': 'Fixture.'}
-                        for name in ('OSV-Scanner', 'Bandit', 'Hadolint')
-                    ],
-                },
-            }
-            for filename, report in reports.items():
-                (folder / filename).write_text(json.dumps(report), encoding='utf-8')
-            for filename in ('results.sarif', 'semgrep.sarif'):
-                (folder / filename).touch()
-            diagnostics = folder / 'diagnostics.json'
-            for malformed in (
-                {'available': True},
-                {'available': True, 'errors': 0, 'dependency_files': 1},
-                {'available': True, 'errors': [0], 'dependency_files': 1},
-                {'available': True, 'errors': [], 'dependency_files': False},
-                {'available': True, 'errors': [], 'dependency_files': -1},
-                {'available': True, 'errors': []},
-            ):
-                with self.subTest(diagnostics=malformed):
-                    diagnostics.write_text(json.dumps(malformed), encoding='utf-8')
-                    result = aggregate_reports([target], root)
-                    self.assertEqual(result.incomplete_targets, 1)
-                    self.assertIn('Trivy source diagnostics unavailable', result.markdown)
-                    self.assertIn('Coverage gaps mean no clean result can be inferred.', result.markdown)
-                    self.assertNotIn('Trivy detected no dependency files', result.markdown)
-
-            diagnostics.write_text(
-                json.dumps({'available': True, 'errors': [], 'dependency_files': None}), encoding='utf-8'
-            )
-            unknown_count = aggregate_reports([target], root)
-            self.assertEqual(unknown_count.incomplete_targets, 0)
-            self.assertIn('0 targets with coverage gaps', unknown_count.markdown)
-            self.assertNotIn('Trivy detected no dependency files', unknown_count.markdown)
 
 
 if __name__ == '__main__':

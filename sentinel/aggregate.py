@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 from sentinel.extra_scanners import dependency_scope
 from sentinel.kev import finding_cves, kev_section
-from sentinel.reports import parse_semgrep, parse_specialized, parse_trivy_diagnostics, valid_trivy_report
+from sentinel.reports import parse_semgrep, parse_specialized, valid_trivy_report
 from sentinel.scanner import Target, cell, findings, priority_severity, scan_diagnostics, short_description
 
 PRIORITY_LIMIT_PER_SEVERITY = 8
@@ -62,21 +62,7 @@ def group_priorities(rows: list[dict[str, str]]) -> list[dict[str, str]]:
 
     grouped = []
     for key, matches in groups.items():
-        representative = min(
-            matches,
-            key=lambda row: (
-                row['severity'] != 'CRITICAL',
-                row['fixed'] == '—',
-                row['package'],
-                row['installed'],
-                row['fixed'],
-                row['id'],
-                row['scanner'],
-                row['target'],
-                row['title'],
-                row.get('url', ''),
-            ),
-        )
+        representative = min(matches, key=lambda row: (row['severity'] != 'CRITICAL', row['fixed'] == '—'))
         variants = {(row['package'], row['installed'], row['fixed']) for row in matches}
         package = representative['package']
         if len(variants) > 1:
@@ -85,14 +71,9 @@ def group_priorities(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     return grouped
 
 
-def priority_table(rows: list[dict[str, str]], *, has_coverage_gaps: bool = False) -> str:
+def priority_table(rows: list[dict[str, str]]) -> str:
     if not rows:
-        message = 'No critical or high findings reported.'
-        if has_coverage_gaps:
-            message = (
-                'No critical or high findings available to display. Coverage gaps mean no clean result can be inferred.'
-            )
-        return f'## Critical and high findings\n\n{message}\n\n'
+        return '## Critical and high findings\n\nNo critical or high findings reported.\n\n'
     ordered = sorted(
         rows,
         key=lambda row: (
@@ -101,11 +82,6 @@ def priority_table(rows: list[dict[str, str]], *, has_coverage_gaps: bool = Fals
             row['repo'],
             row['id'],
             row['package'],
-            # Distinct groups can share these display columns. Break ties before applying the caps.
-            row['kind'],
-            row['scanner'],
-            row['target'],
-            row.get('advisory_key', row['id']).upper(),
         ),
     )
     selected: list[dict[str, str]] = []
@@ -184,14 +160,13 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
                 available += 1
                 source_count = str(len(rows))
                 priority.extend(dict(row, repo=target.repo, scanner='Trivy source') for row in rows)
-                diagnostics = parse_trivy_diagnostics(available_report(directory / 'diagnostics.json'))
-                if diagnostics is None:
+                diagnostics = available_report(directory / 'diagnostics.json')
+                if diagnostics.get('available') is not True:
                     missing_reports.append('Trivy source diagnostics unavailable')
-                else:
-                    if diagnostics['errors']:
-                        gaps.append('Trivy source scanner errors')
-                    if diagnostics['dependency_files'] == 0:
-                        notes.append('Trivy detected no dependency files')
+                elif diagnostics.get('errors'):
+                    gaps.append('Trivy source scanner errors')
+                if diagnostics.get('dependency_files') == 0:
+                    notes.append('Trivy detected no dependency files')
             except OSError, ValueError, TypeError, AttributeError:
                 missing_reports.append('Trivy source report missing or invalid')
         else:
@@ -282,12 +257,11 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
             expected_sarif.add('image-results.sarif')
         if semgrep is not None and status.get('semgrep_outcome') == 'success':
             expected_sarif.add('semgrep.sarif')
-        if status.get('specialized_outcome') == 'success' and specialized is not None:
-            for entry in specialized['coverage']:
-                if entry.get('status') in {'completed', 'partial'}:
-                    filename = {'OSV-Scanner': 'osv.sarif', 'Bandit': 'bandit.sarif'}.get(entry.get('scanner'))
-                    if filename:
-                        expected_sarif.add(filename)
+        for entry in specialized['coverage'] if specialized is not None else []:
+            if entry.get('status') in {'completed', 'partial'}:
+                filename = {'OSV-Scanner': 'osv.sarif', 'Bandit': 'bandit.sarif'}.get(entry.get('scanner'))
+                if filename:
+                    expected_sarif.add(filename)
         missing = sorted(name for name in expected_sarif if not (directory / name).is_file())
         if missing:
             notes.append('SARIF missing: ' + ', '.join(missing))
@@ -327,7 +301,7 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
     markdown = (
         heading
         + kev_section(targets, artifacts, catalog_path)
-        + priority_table(priority, has_coverage_gaps=partial > 0)
+        + priority_table(priority)
         + table
         + '\n'.join(overview)
         + '\n\n</details>\n'
@@ -344,23 +318,5 @@ def summary_excerpt(report: str, byte_limit: int = 900_000) -> str:
     if len(encoded) <= byte_limit:
         return report
     notice = '\n\n**Summary truncated. Download the combined report artifact for the complete report.**\n'
-    remaining = byte_limit - len(notice.encode('utf-8'))
-    if remaining < 0:
-        short_notice = 'Summary truncated.\n'
-        return short_notice if byte_limit >= len(short_notice.encode('utf-8')) else ''
-
-    def complete_lines(budget: int) -> str:
-        prefix = encoded[: max(0, budget)].rpartition(b'\n')[0]
-        return prefix.decode('utf-8')
-
-    def coverage_still_open(text: str) -> bool:
-        lines = '\n' + text + '\n'
-        return lines.rfind('\n<details>\n') > lines.rfind('\n</details>\n')
-
-    excerpt = complete_lines(remaining)
-    if coverage_still_open(excerpt):
-        closing = '\n\n</details>'
-        excerpt = complete_lines(remaining - len(closing.encode('utf-8')))
-        if coverage_still_open(excerpt):
-            excerpt += closing
-    return excerpt + notice
+    excerpt = encoded[: byte_limit - len(notice.encode('utf-8'))].decode('utf-8', errors='ignore')
+    return excerpt.rsplit('\n', 1)[0] + notice
