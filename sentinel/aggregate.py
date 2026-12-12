@@ -62,7 +62,21 @@ def group_priorities(rows: list[dict[str, str]]) -> list[dict[str, str]]:
 
     grouped = []
     for key, matches in groups.items():
-        representative = min(matches, key=lambda row: (row['severity'] != 'CRITICAL', row['fixed'] == '—'))
+        representative = min(
+            matches,
+            key=lambda row: (
+                row['severity'] != 'CRITICAL',
+                row['fixed'] == '—',
+                row['package'],
+                row['installed'],
+                row['fixed'],
+                row['id'],
+                row['scanner'],
+                row['target'],
+                row['title'],
+                row.get('url', ''),
+            ),
+        )
         variants = {(row['package'], row['installed'], row['fixed']) for row in matches}
         package = representative['package']
         if len(variants) > 1:
