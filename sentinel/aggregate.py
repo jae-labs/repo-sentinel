@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 from sentinel.extra_scanners import dependency_scope
 from sentinel.kev import finding_cves, kev_section
-from sentinel.reports import parse_semgrep, parse_specialized, valid_trivy_report
+from sentinel.reports import parse_semgrep, parse_specialized, parse_trivy_diagnostics, valid_trivy_report
 from sentinel.scanner import Target, cell, findings, priority_severity, scan_diagnostics, short_description
 
 PRIORITY_LIMIT_PER_SEVERITY = 8
@@ -184,13 +184,14 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
                 available += 1
                 source_count = str(len(rows))
                 priority.extend(dict(row, repo=target.repo, scanner='Trivy source') for row in rows)
-                diagnostics = available_report(directory / 'diagnostics.json')
-                if diagnostics.get('available') is not True:
+                diagnostics = parse_trivy_diagnostics(available_report(directory / 'diagnostics.json'))
+                if diagnostics is None:
                     missing_reports.append('Trivy source diagnostics unavailable')
-                elif diagnostics.get('errors'):
-                    gaps.append('Trivy source scanner errors')
-                if diagnostics.get('dependency_files') == 0:
-                    notes.append('Trivy detected no dependency files')
+                else:
+                    if diagnostics['errors']:
+                        gaps.append('Trivy source scanner errors')
+                    if diagnostics['dependency_files'] == 0:
+                        notes.append('Trivy detected no dependency files')
             except OSError, ValueError, TypeError, AttributeError:
                 missing_reports.append('Trivy source report missing or invalid')
         else:

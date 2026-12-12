@@ -355,6 +355,67 @@ class CombinedReportTests(unittest.TestCase):
             self.assertIn('Coverage gaps mean no clean result can be inferred.', partial.markdown)
             self.assertNotIn('No critical or high findings reported.', partial.markdown)
 
+    def test_incomplete_source_diagnostics_do_not_look_like_a_clean_report(self):
+        target = Target('fixture/project', 'v1')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / 'scan-0'
+            folder.mkdir()
+            reports = {
+                'status.json': {
+                    'repository': target.repo,
+                    'version': target.version,
+                    'clone_outcome': 'success',
+                    'scan_outcome': 'success',
+                    'semgrep_outcome': 'success',
+                    'specialized_outcome': 'success',
+                },
+                'revision.json': {
+                    'repository': target.repo,
+                    'requested_version': target.version,
+                    'commit': 'fixture',
+                    'matched_version': True,
+                },
+                'results.json': {'SchemaVersion': 2, 'Results': []},
+                'semgrep.json': {'scanner': 'semgrep', 'errors': 0, 'findings': [], 'skipped_files': 0},
+                'specialized.json': {
+                    'scanner': 'specialized',
+                    'findings': [],
+                    'coverage': [
+                        {'scanner': name, 'status': 'not applicable', 'detail': 'Fixture.'}
+                        for name in ('OSV-Scanner', 'Bandit', 'Hadolint')
+                    ],
+                },
+            }
+            for filename, report in reports.items():
+                (folder / filename).write_text(json.dumps(report), encoding='utf-8')
+            for filename in ('results.sarif', 'semgrep.sarif'):
+                (folder / filename).touch()
+            diagnostics = folder / 'diagnostics.json'
+            for malformed in (
+                {'available': True},
+                {'available': True, 'errors': 0, 'dependency_files': 1},
+                {'available': True, 'errors': [0], 'dependency_files': 1},
+                {'available': True, 'errors': [], 'dependency_files': False},
+                {'available': True, 'errors': [], 'dependency_files': -1},
+                {'available': True, 'errors': []},
+            ):
+                with self.subTest(diagnostics=malformed):
+                    diagnostics.write_text(json.dumps(malformed), encoding='utf-8')
+                    result = aggregate_reports([target], root)
+                    self.assertEqual(result.incomplete_targets, 1)
+                    self.assertIn('Trivy source diagnostics unavailable', result.markdown)
+                    self.assertIn('Coverage gaps mean no clean result can be inferred.', result.markdown)
+                    self.assertNotIn('Trivy detected no dependency files', result.markdown)
+
+            diagnostics.write_text(
+                json.dumps({'available': True, 'errors': [], 'dependency_files': None}), encoding='utf-8'
+            )
+            unknown_count = aggregate_reports([target], root)
+            self.assertEqual(unknown_count.incomplete_targets, 0)
+            self.assertIn('0 targets with coverage gaps', unknown_count.markdown)
+            self.assertNotIn('Trivy detected no dependency files', unknown_count.markdown)
+
 
 if __name__ == '__main__':
     unittest.main()

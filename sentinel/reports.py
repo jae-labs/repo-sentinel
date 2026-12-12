@@ -92,6 +92,26 @@ def parse_semgrep(report: dict[str, Any]) -> SemgrepReport | None:
     return cast(SemgrepReport, report)
 
 
+class TrivyDiagnostics(TypedDict):
+    available: Literal[True]
+    errors: list[str]
+    dependency_files: int | None
+
+
+def parse_trivy_diagnostics(report: dict[str, Any]) -> TrivyDiagnostics | None:
+    errors = report.get('errors')
+    count = report.get('dependency_files')
+    if (
+        report.get('available') is not True
+        or not isinstance(errors, list)
+        or not all(isinstance(error, str) for error in errors)
+        or 'dependency_files' not in report
+        or (count is not None and (type(count) is not int or count < 0))
+    ):
+        return None
+    return cast(TrivyDiagnostics, report)
+
+
 def valid_trivy_report(report: dict[str, Any]) -> bool:
     results = report.get('Results', [])
     if report.get('SchemaVersion') != 2 or not isinstance(results, list):
