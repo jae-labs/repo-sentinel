@@ -37,3 +37,32 @@ class ReportPresentationTests(unittest.TestCase):
         # Without the whole-line cutoff, this budget would keep part of the next row.
         budget = len(f'{complete}\n| Béta | {notice}'.encode())
         self.assertEqual(summary_excerpt(report, byte_limit=budget), complete + notice)
+
+    def test_priority_table_limits_each_repository_per_severity(self):
+        def row(repo, severity, label):
+            return {
+                'repo': repo,
+                'evidence': 'Source',
+                'severity': severity,
+                'id': label,
+                'title': 'Fixture note',
+                'package': 'fixture.txt',
+                'installed': '1',
+                'fixed': '2',
+            }
+
+        report = priority_table(
+            [
+                row('fixture/a', 'CRITICAL', 'note-3'),
+                row('fixture/a', 'HIGH', 'note-4'),
+                row('fixture/b', 'CRITICAL', 'note-5'),
+                row('fixture/a', 'CRITICAL', 'note-1'),
+                row('fixture/a', 'CRITICAL', 'note-2'),
+            ]
+        )
+
+        self.assertIn('Showing 4 of 5 grouped findings.', report)
+        rows = [
+            line.split(' | ', 4)[3] for line in report.splitlines() if line.startswith(('| CRITICAL |', '| HIGH |'))
+        ]
+        self.assertEqual(rows, ['note-1', 'note-2', 'note-5', 'note-4'])
