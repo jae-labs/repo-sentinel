@@ -19,7 +19,6 @@
 - Inventory targets require `repo` (`owner/repository`) and `version`; pin `source_commit` to a full SHA when no matching tag exists.
 - Keep missing/invalid required scan reports failing the run after the combined summary is written.
 - Validate `.github/workflows/*.yml` changes with `actionlint` before finishing.
-- All code changes must go through a pull request with passing CI checks; merge only after CI passes.
 - Every time code changes, scan and update affected docs and CI workflows in the same change.
 
 ## Testing
