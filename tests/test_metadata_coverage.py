@@ -98,6 +98,50 @@ class OfflineReportsTests(unittest.TestCase):
         write_json(self.folder / 'status.json', dict(self.status, platform='linux/amd64'))
         self.assertIn('Trivy image unavailable', aggregate_reports([self.target], self.root).markdown)
 
+    def test_aggregate_rejects_stale_pinned_source_but_keeps_verified_image(self):
+        def report(identifier):
+            return {
+                'SchemaVersion': 2,
+                'Results': [{'Vulnerabilities': [{'VulnerabilityID': identifier, 'Severity': 'HIGH'}]}],
+            }
+
+        write_json(self.folder / 'results.json', report('CVE-2099-11111'))
+        write_json(self.folder / 'image-results.json', report('CVE-2099-22222'))
+        write_json(self.folder / 'diagnostics.json', {'available': True, 'errors': [], 'dependency_files': 1})
+        self.folder.joinpath('image-scan.log').write_text('INFO complete')
+        write_json(self.folder / 'semgrep.json', {'scanner': 'semgrep', 'findings': [], 'errors': 0})
+        write_json(
+            self.folder / 'specialized.json',
+            {
+                'scanner': 'specialized',
+                'findings': [
+                    {'scanner': 'OSV-Scanner', 'rule': 'CVE-2099-33333', 'path': 'lock', 'severity': 'HIGH'}
+                ],
+                'coverage': [
+                    {'scanner': name, 'status': 'completed', 'detail': 'Checked.'}
+                    for name in ('OSV-Scanner', 'Bandit', 'Hadolint')
+                ],
+            },
+        )
+
+        verified = aggregate_reports([self.target], self.root)
+        self.assertEqual(verified.incomplete_targets, 0)
+        self.assertIn('0 critical and 3 high', verified.markdown)
+        for revision in (
+            dict(self.revision, commit='b' * 40),
+            dict(self.revision, matched_version=False),
+        ):
+            with self.subTest(revision=revision):
+                write_json(self.folder / 'revision.json', revision)
+                stale = aggregate_reports([self.target], self.root)
+                self.assertEqual(stale.incomplete_targets, 1)
+                self.assertIn('0 critical and 1 high', stale.markdown)
+                self.assertIn('CVE-2099-22222', stale.markdown)
+                self.assertNotIn('CVE-2099-11111', stale.markdown)
+                self.assertNotIn('CVE-2099-33333', stale.markdown)
+                self.assertIn('Trivy source unavailable', stale.markdown)
+                self.assertIn('specialized scans unavailable', stale.markdown)
+
     def test_kev_only_counts_matching_artifact_identity_and_revision(self):
         cve = 'CVE-2099-11111'
         catalog = self.root / 'catalog.json'
