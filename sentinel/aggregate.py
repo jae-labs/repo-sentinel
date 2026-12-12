@@ -282,11 +282,12 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
             expected_sarif.add('image-results.sarif')
         if semgrep is not None and status.get('semgrep_outcome') == 'success':
             expected_sarif.add('semgrep.sarif')
-        for entry in specialized['coverage'] if specialized is not None else []:
-            if entry.get('status') in {'completed', 'partial'}:
-                filename = {'OSV-Scanner': 'osv.sarif', 'Bandit': 'bandit.sarif'}.get(entry.get('scanner'))
-                if filename:
-                    expected_sarif.add(filename)
+        if status.get('specialized_outcome') == 'success' and specialized is not None:
+            for entry in specialized['coverage']:
+                if entry.get('status') in {'completed', 'partial'}:
+                    filename = {'OSV-Scanner': 'osv.sarif', 'Bandit': 'bandit.sarif'}.get(entry.get('scanner'))
+                    if filename:
+                        expected_sarif.add(filename)
         missing = sorted(name for name in expected_sarif if not (directory / name).is_file())
         if missing:
             notes.append('SARIF missing: ' + ', '.join(missing))

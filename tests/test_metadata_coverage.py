@@ -98,6 +98,43 @@ class OfflineReportsTests(unittest.TestCase):
         write_json(self.folder / 'status.json', dict(self.status, platform='linux/amd64'))
         self.assertIn('Trivy image unavailable', aggregate_reports([self.target], self.root).markdown)
 
+    def test_missing_sarif_notes_only_expect_accepted_specialized_reports(self):
+        for filename in ('results.json', 'image-results.json'):
+            write_json(self.folder / filename, {'SchemaVersion': 2, 'Results': []})
+        (self.folder / 'image-scan.log').write_text('Synthetic image log.', encoding='utf-8')
+        write_json(self.folder / 'diagnostics.json', {'available': True, 'errors': [], 'dependency_files': 1})
+        write_json(
+            self.folder / 'semgrep.json', {'scanner': 'semgrep', 'findings': [], 'errors': 0, 'skipped_files': 0}
+        )
+        write_json(
+            self.folder / 'specialized.json',
+            {
+                'scanner': 'specialized',
+                'findings': [],
+                'coverage': [
+                    {'scanner': 'OSV-Scanner', 'status': 'completed', 'detail': 'Checked.'},
+                    {'scanner': 'Bandit', 'status': 'partial', 'detail': 'Partial fixture.'},
+                    {'scanner': 'Hadolint', 'status': 'not applicable', 'detail': 'No input.'},
+                ],
+            },
+        )
+        for filename in ('results.sarif', 'image-results.sarif'):
+            (self.folder / filename).touch()
+
+        write_json(self.folder / 'status.json', dict(self.status, specialized_outcome='failure'))
+        failed = aggregate_reports([self.target], self.root)
+        self.assertEqual(failed.incomplete_targets, 1)
+        self.assertIn('specialized scans unavailable', failed.markdown)
+        self.assertIn('SARIF missing: semgrep.sarif', failed.markdown)
+        self.assertNotIn('bandit.sarif', failed.markdown)
+        self.assertNotIn('osv.sarif', failed.markdown)
+
+        write_json(self.folder / 'status.json', self.status)
+        accepted = aggregate_reports([self.target], self.root)
+        self.assertEqual(accepted.incomplete_targets, 0)
+        self.assertIn('Bandit partial', accepted.markdown)
+        self.assertIn('SARIF missing: bandit.sarif, osv.sarif, semgrep.sarif', accepted.markdown)
+
     def test_aggregate_rejects_stale_pinned_source_but_keeps_verified_image(self):
         def report(identifier):
             return {
