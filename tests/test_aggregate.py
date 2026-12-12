@@ -276,6 +276,60 @@ class CombinedReportTests(unittest.TestCase):
         result = aggregate_reports([Target('a/b', 'v1')], Path('/nonexistent'))
         self.assertEqual(result.incomplete_targets, 1)
         self.assertIn('0/1 Trivy source reports', result.markdown)
+        self.assertIn('Coverage gaps mean no clean result can be inferred.', result.markdown)
+
+    def test_empty_shortlist_distinguishes_complete_reports_from_coverage_gaps(self):
+        target = Target('fixture/project', 'v1')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / 'scan-0'
+            folder.mkdir()
+            reports = {
+                'status.json': {
+                    'repository': target.repo,
+                    'version': target.version,
+                    'clone_outcome': 'success',
+                    'scan_outcome': 'success',
+                    'semgrep_outcome': 'success',
+                    'specialized_outcome': 'success',
+                },
+                'revision.json': {
+                    'repository': target.repo,
+                    'requested_version': target.version,
+                    'commit': 'abc',
+                    'matched_version': True,
+                },
+                'results.json': {'SchemaVersion': 2, 'Results': []},
+                'diagnostics.json': {'available': True, 'errors': [], 'dependency_files': 1},
+                'semgrep.json': {'scanner': 'semgrep', 'errors': 0, 'findings': [], 'skipped_files': 0},
+                'specialized.json': {
+                    'scanner': 'specialized',
+                    'findings': [],
+                    'coverage': [
+                        {'scanner': name, 'status': 'completed', 'detail': 'Checked.'}
+                        for name in ('OSV-Scanner', 'Bandit', 'Hadolint')
+                    ],
+                },
+            }
+            for filename, report in reports.items():
+                (folder / filename).write_text(json.dumps(report), encoding='utf-8')
+            for filename in ('results.sarif', 'semgrep.sarif', 'osv.sarif', 'bandit.sarif'):
+                (folder / filename).touch()
+
+            complete = aggregate_reports([target], root)
+            self.assertEqual(complete.incomplete_targets, 0)
+            self.assertIn('0 targets with coverage gaps', complete.markdown)
+            self.assertIn('No critical or high findings reported.', complete.markdown)
+
+            (folder / 'diagnostics.json').write_text(
+                json.dumps({'available': True, 'errors': ['Synthetic scanner error'], 'dependency_files': 1}),
+                encoding='utf-8',
+            )
+            partial = aggregate_reports([target], root)
+            self.assertEqual(partial.incomplete_targets, 0)
+            self.assertIn('1 targets with coverage gaps', partial.markdown)
+            self.assertIn('Coverage gaps mean no clean result can be inferred.', partial.markdown)
+            self.assertNotIn('No critical or high findings reported.', partial.markdown)
 
 
 if __name__ == '__main__':
