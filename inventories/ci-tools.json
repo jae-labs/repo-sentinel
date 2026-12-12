@@ -54,6 +54,12 @@
     "source_commit": "1e69f48acb82d1966a394da916b4c1698aa569d6"
   },
   {
+    "repo": "actions/checkout",
+    "version": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "kind": "github-action",
+    "source_commit": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+  },
+  {
     "repo": "actions/dependency-review-action",
     "version": "bbc44d14a204704ccc493733616cd1e93a0321ec",
     "kind": "github-action",
@@ -66,10 +72,22 @@
     "source_commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333"
   },
   {
+    "repo": "actions/github-script",
+    "version": "3a2844b7e9c422d3c10d287c895573f7108da1b3",
+    "kind": "github-action",
+    "source_commit": "3a2844b7e9c422d3c10d287c895573f7108da1b3"
+  },
+  {
     "repo": "actions/setup-go",
     "version": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
     "kind": "github-action",
     "source_commit": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5"
+  },
+  {
+    "repo": "actions/setup-node",
+    "version": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+    "kind": "github-action",
+    "source_commit": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
   },
   {
     "repo": "actions/setup-python",
@@ -112,6 +130,12 @@
     "version": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98",
     "kind": "github-action",
     "source_commit": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98"
+  },
+  {
+    "repo": "golangci/golangci-lint-action",
+    "version": "ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a",
+    "kind": "github-action",
+    "source_commit": "ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a"
   },
   {
     "repo": "hacs/action",
