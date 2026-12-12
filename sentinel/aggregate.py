@@ -101,6 +101,11 @@ def priority_table(rows: list[dict[str, str]], *, has_coverage_gaps: bool = Fals
             row['repo'],
             row['id'],
             row['package'],
+            # Distinct groups can share these display columns. Break ties before applying the caps.
+            row['kind'],
+            row['scanner'],
+            row['target'],
+            row.get('advisory_key', row['id']).upper(),
         ),
     )
     selected: list[dict[str, str]] = []

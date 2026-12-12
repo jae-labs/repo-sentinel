@@ -241,6 +241,30 @@ class CombinedReportTests(unittest.TestCase):
         for ordered in permutations([advisory, other, missing_fix, high]):
             self.assertEqual(priority_table(group_priorities(list(ordered))), expected)
 
+    def test_priority_cutoff_is_stable_when_distinct_rules_share_display_columns(self):
+        finding = {
+            'repo': 'fixture/project',
+            'scanner': 'Fixture scanner',
+            'kind': 'rule',
+            'severity': 'HIGH',
+            'id': 'fixture-rule',
+            'package': 'example package',
+            'installed': '1',
+            'fixed': '2',
+        }
+        rows = [
+            dict(finding, target=f'fixture/{name}.txt', title=f'{name} display detail')
+            for name in ('alpha', 'bravo', 'charlie')
+        ]
+
+        expected = priority_table(group_priorities(rows))
+        self.assertIn('Showing 2 of 3 grouped findings.', expected)
+        self.assertIn('alpha display detail', expected)
+        self.assertIn('bravo display detail', expected)
+        self.assertNotIn('charlie display detail', expected)
+        for ordered in permutations(rows):
+            self.assertEqual(priority_table(group_priorities(list(ordered))), expected)
+
     def test_excerpt_is_bounded_and_utf8_safe(self):
         excerpt = summary_excerpt(('hello é\n' * 100), byte_limit=200)
         self.assertLessEqual(len(excerpt.encode()), 200)
