@@ -114,9 +114,7 @@ class OfflineReportsTests(unittest.TestCase):
             self.folder / 'specialized.json',
             {
                 'scanner': 'specialized',
-                'findings': [
-                    {'scanner': 'OSV-Scanner', 'rule': 'CVE-2099-33333', 'path': 'lock', 'severity': 'HIGH'}
-                ],
+                'findings': [{'scanner': 'OSV-Scanner', 'rule': 'CVE-2099-33333', 'path': 'lock', 'severity': 'HIGH'}],
                 'coverage': [
                     {'scanner': name, 'status': 'completed', 'detail': 'Checked.'}
                     for name in ('OSV-Scanner', 'Bandit', 'Hadolint')
