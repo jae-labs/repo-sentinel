@@ -23,8 +23,7 @@ class ReportPresentationTests(unittest.TestCase):
         rendered = [line for line in priority_table([row]).splitlines() if line.startswith('| HIGH |')]
 
         expected = (
-            '| HIGH | fixture/repo | Source | fixture-note | '
-            'A &amp; B &lt; C &gt; D | Linux &#124; macOS | 1 → 2 |'
+            '| HIGH | fixture/repo | Source | fixture-note | A &amp; B &lt; C &gt; D | Linux &#124; macOS | 1 → 2 |'
         )
         self.assertEqual(rendered, [expected])
 
