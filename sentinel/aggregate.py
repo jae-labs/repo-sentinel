@@ -332,5 +332,23 @@ def summary_excerpt(report: str, byte_limit: int = 900_000) -> str:
     if len(encoded) <= byte_limit:
         return report
     notice = '\n\n**Summary truncated. Download the combined report artifact for the complete report.**\n'
-    excerpt = encoded[: byte_limit - len(notice.encode('utf-8'))].decode('utf-8', errors='ignore')
-    return excerpt.rsplit('\n', 1)[0] + notice
+    remaining = byte_limit - len(notice.encode('utf-8'))
+    if remaining < 0:
+        short_notice = 'Summary truncated.\n'
+        return short_notice if byte_limit >= len(short_notice.encode('utf-8')) else ''
+
+    def complete_lines(budget: int) -> str:
+        prefix = encoded[: max(0, budget)].rpartition(b'\n')[0]
+        return prefix.decode('utf-8')
+
+    def coverage_still_open(text: str) -> bool:
+        lines = '\n' + text + '\n'
+        return lines.rfind('\n<details>\n') > lines.rfind('\n</details>\n')
+
+    excerpt = complete_lines(remaining)
+    if coverage_still_open(excerpt):
+        closing = '\n\n</details>'
+        excerpt = complete_lines(remaining - len(closing.encode('utf-8')))
+        if coverage_still_open(excerpt):
+            excerpt += closing
+    return excerpt + notice

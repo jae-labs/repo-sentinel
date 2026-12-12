@@ -246,6 +246,29 @@ class CombinedReportTests(unittest.TestCase):
         self.assertLessEqual(len(excerpt.encode()), 200)
         self.assertIn('Summary truncated', excerpt)
 
+    def test_excerpt_closes_repository_coverage_before_artifact_notice(self):
+        targets = [Target(f'example/project-{index}', 'vé1') for index in range(8)]
+        with tempfile.TemporaryDirectory() as tmp:
+            report = combined_report(targets, Path(tmp))
+
+        first_row_end = report.index('\n', report.index('| example/project-0'))
+        limit = len(report[:first_row_end].encode()) + 130
+        excerpt = summary_excerpt(report, byte_limit=limit)
+
+        self.assertIn('<summary>Repository coverage</summary>', excerpt)
+        self.assertIn('| example/project-0 | vé1 |', excerpt)
+        self.assertNotIn('example/project-7', excerpt)
+        self.assertIn('</details>\n\n**Summary truncated.', excerpt)
+        self.assertLessEqual(len(excerpt.encode()), limit)
+        self.assertEqual(summary_excerpt(report, byte_limit=len(report.encode())), report)
+
+    def test_excerpt_respects_budgets_smaller_than_the_artifact_notice(self):
+        report = 'Summary with UTF-8: café\n' * 40
+        for limit in (0, 1, 16, 20, 40, 80):
+            with self.subTest(limit=limit):
+                self.assertLessEqual(len(summary_excerpt(report, byte_limit=limit).encode()), limit)
+        self.assertIn('Summary truncated', summary_excerpt(report, byte_limit=40))
+
     def test_empty_inventory(self):
         self.assertIn('No targets configured', combined_report([], Path('/nonexistent')))
 
