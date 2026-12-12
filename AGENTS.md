@@ -10,7 +10,6 @@
 - `python3 -m pip install --group dev` — install development dependencies
 - `ruff check && ruff format --check` — lint and format check
 - `mypy` — type-check `sentinel/`
-- `python3 -m unittest discover -s tests -v` — run unit tests
 - `GITHUB_OUTPUT=/dev/null python3 -m sentinel inventory inventories/ci-tools.json` — validate an inventory locally
 - `lefthook run pre-commit` — run configured pre-commit checks (`lefthook.yml`)
 
@@ -22,7 +21,12 @@
 - Validate `.github/workflows/*.yml` changes with `actionlint` before finishing.
 - All code changes must go through a pull request with passing CI checks; merge only after CI passes.
 - Every time code changes, scan and update affected docs and CI workflows in the same change.
-- Keep tests aligned with behavior changes. Add tests for new behavior, update tests when behavior changes, and remove tests for deleted behavior while keeping coverage for behavior that remains. Use synthetic fixtures, assert observable outcomes, and run the relevant tests before submitting changes.
+
+## Testing
+
+Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blob/main/AGENTS.md#testing).
+
+- Run `python3 -m unittest discover -s tests -v` to run unit tests.
 
 ## Engineering Principles & Org Standards
 
