@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from itertools import permutations
 from pathlib import Path
 
 from sentinel.aggregate import aggregate_reports, combined_report, group_priorities, priority_table, summary_excerpt
@@ -217,6 +218,28 @@ class CombinedReportTests(unittest.TestCase):
         self.assertEqual(table.count('| CRITICAL |'), 8)
         self.assertIn('| HIGH | a/source | Source | CVE-2026-2000 |', table)
         self.assertLess(table.index('| CRITICAL | z/image |'), table.index('| CRITICAL | a/source |'))
+
+    def test_priority_advisory_summary_is_independent_of_report_order(self):
+        advisory = {
+            'repo': 'example/project',
+            'scanner': 'Trivy source',
+            'kind': 'advisory',
+            'severity': 'CRITICAL',
+            'id': 'CVE-2099-0010',
+            'target': 'requirements.txt',
+            'package': 'package-a',
+            'installed': '1',
+            'fixed': '2',
+            'title': 'First package report',
+        }
+        other = dict(advisory, package='package-b', title='Second package report')
+        missing_fix = dict(advisory, package='package-0', fixed='—')
+        high = dict(advisory, severity='HIGH', package='another-package', fixed='3')
+        expected = priority_table(group_priorities([advisory, other, missing_fix, high]))
+
+        self.assertIn('First package report | package-a (+3) | 1 → 2', expected)
+        for ordered in permutations([advisory, other, missing_fix, high]):
+            self.assertEqual(priority_table(group_priorities(list(ordered))), expected)
 
     def test_excerpt_is_bounded_and_utf8_safe(self):
         excerpt = summary_excerpt(('hello é\n' * 100), byte_limit=200)

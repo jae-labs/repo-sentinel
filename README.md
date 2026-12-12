@@ -43,7 +43,7 @@ Unresolved versions fall back to the default branch. An unavailable `source_comm
 
 ## Results
 
-Each run publishes one summary with CISA KEV matches, grouped critical and high findings, and coverage gaps. Per-target Markdown, JSON, and SARIF artifacts and the combined Markdown report are retained for 30 days.
+Each run publishes one summary with CISA KEV matches, grouped critical and high findings, and coverage gaps. When several findings represent the same group, the shortlist prefers critical severity, then a known fix, and breaks ties independently of report order. Per-target Markdown, JSON, and SARIF artifacts and the combined Markdown report are retained for 30 days.
 
 Missing or invalid required reports fail the run after the combined summary is written. Semgrep artifacts record the registry ruleset digest.
 
