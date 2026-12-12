@@ -85,9 +85,14 @@ def group_priorities(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     return grouped
 
 
-def priority_table(rows: list[dict[str, str]]) -> str:
+def priority_table(rows: list[dict[str, str]], *, has_coverage_gaps: bool = False) -> str:
     if not rows:
-        return '## Critical and high findings\n\nNo critical or high findings reported.\n\n'
+        message = 'No critical or high findings reported.'
+        if has_coverage_gaps:
+            message = (
+                'No critical or high findings available to display. Coverage gaps mean no clean result can be inferred.'
+            )
+        return f'## Critical and high findings\n\n{message}\n\n'
     ordered = sorted(
         rows,
         key=lambda row: (
@@ -315,7 +320,7 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
     markdown = (
         heading
         + kev_section(targets, artifacts, catalog_path)
-        + priority_table(priority)
+        + priority_table(priority, has_coverage_gaps=partial > 0)
         + table
         + '\n'.join(overview)
         + '\n\n</details>\n'
