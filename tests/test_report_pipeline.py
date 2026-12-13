@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 
-class ReportPipelineTests(unittest.TestCase):
+class TestReportPipeline(unittest.TestCase):
     def test_reports_are_combined_without_secret_values(self):
         source = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temp:

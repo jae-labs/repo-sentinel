@@ -9,7 +9,7 @@ from unittest.mock import patch
 from sentinel.specialized import advisory_severity, detect, fixed_versions, scan
 
 
-class SpecializedTests(unittest.TestCase):
+class TestSpecialized(unittest.TestCase):
     def test_detects_nested_files_and_skips_ignored_and_symlinks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

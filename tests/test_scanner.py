@@ -18,7 +18,7 @@ from sentinel.scanner import (
 )
 
 
-class InventoryTests(unittest.TestCase):
+class TestInventory(unittest.TestCase):
     def test_valid_and_empty(self):
         self.assertEqual(parse_inventory([]), [])
         self.assertEqual(parse_inventory([{'repo': 'owner/repo', 'version': 'v1'}])[0].repo, 'owner/repo')
@@ -82,7 +82,7 @@ class InventoryTests(unittest.TestCase):
             self.assertIn('No targets configured', (root / 'summary').read_text())
 
 
-class RevisionTests(unittest.TestCase):
+class TestRevision(unittest.TestCase):
     def test_resolves_tags_commits_and_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
@@ -152,7 +152,7 @@ class RevisionTests(unittest.TestCase):
                 clone_target(target, path)
 
 
-class ReportTests(unittest.TestCase):
+class TestReport(unittest.TestCase):
     def test_findings_and_render(self):
         report = {
             'Results': [

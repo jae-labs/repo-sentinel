@@ -5,7 +5,7 @@ import unittest
 from sentinel.reports import parse_semgrep, parse_specialized, valid_findings, valid_trivy_report
 
 
-class ReportSchemaTests(unittest.TestCase):
+class TestReportSchema(unittest.TestCase):
     def setUp(self):
         self.finding = {'rule': 'example.rule', 'severity': 'LOW', 'path': 'example.py'}
         self.coverage = [

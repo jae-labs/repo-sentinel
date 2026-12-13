@@ -15,7 +15,7 @@ from sentinel.__main__ import main
 from sentinel.scanner import Target
 
 
-class CliArtifactBoundaryTests(unittest.TestCase):
+class TestCliArtifactBoundary(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

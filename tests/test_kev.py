@@ -7,7 +7,7 @@ from sentinel.kev import kev_section, load_catalog
 from sentinel.scanner import Target
 
 
-class KevTests(unittest.TestCase):
+class TestKev(unittest.TestCase):
     def test_matches_cve_and_aliases_across_scanners_and_deduplicates(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

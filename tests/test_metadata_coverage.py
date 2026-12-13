@@ -15,7 +15,7 @@ def write_json(path, value):
     path.write_text(json.dumps(value), encoding='utf-8')
 
 
-class OfflineReportsTests(unittest.TestCase):
+class TestOfflineReports(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.folder = self.root / 'scan-0'
@@ -212,7 +212,7 @@ class OfflineReportsTests(unittest.TestCase):
         self.assertIn(unavailable, kev_section([self.target], self.root, catalog))
 
 
-class OfflineScannerTests(unittest.TestCase):
+class TestOfflineScanner(unittest.TestCase):
     def test_remote_revision_is_only_accepted_after_verification(self):
         pin = 'a' * 40
 

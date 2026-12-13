@@ -7,7 +7,7 @@ from sentinel.aggregate import aggregate_reports, combined_report, group_priorit
 from sentinel.scanner import Target
 
 
-class CombinedReportTests(unittest.TestCase):
+class TestCombinedReport(unittest.TestCase):
     def test_results_incomplete_mismatch_and_details(self):
         targets = [Target('a/one', 'v1'), Target('b/two', 'v2'), Target('c/three', 'v3')]
         with tempfile.TemporaryDirectory() as tmp:
