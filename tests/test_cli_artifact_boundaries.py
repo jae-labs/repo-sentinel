@@ -36,12 +36,20 @@ class CliArtifactBoundaryTests(unittest.TestCase):
 
     def test_inventory_exports_nonempty_scan_matrix(self):
         pin = 'A' * 40
-        self.write_json('inventory.json', [
-            {'repo': 'example/one', 'version': 'v1'},
-            {'repo': 'example/two', 'version': 'v2', 'source_commit': pin,
-             'image': 'ghcr.io/example/two@sha256:' + 'b' * 64,
-             'platform': 'linux/arm64', 'osv_resolve': False},
-        ])
+        self.write_json(
+            'inventory.json',
+            [
+                {'repo': 'example/one', 'version': 'v1'},
+                {
+                    'repo': 'example/two',
+                    'version': 'v2',
+                    'source_commit': pin,
+                    'image': 'ghcr.io/example/two@sha256:' + 'b' * 64,
+                    'platform': 'linux/arm64',
+                    'osv_resolve': False,
+                },
+            ],
+        )
         output = self.root / 'github-output'
         result = self.cli('inventory', 'inventory.json', GITHUB_OUTPUT=str(output))
         self.assertEqual(result.returncode, 0, result.stderr)
