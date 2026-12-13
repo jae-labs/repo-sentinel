@@ -3,7 +3,7 @@ import unittest
 from sentinel.extra_scanners import dependency_scope, grouped_findings, normalize_semgrep, render_extra
 
 
-class ExtraScannerTests(unittest.TestCase):
+class TestExtraScanner(unittest.TestCase):
     def test_sast_results_drop_source_and_note_errors(self):
         raw = {
             'results': [

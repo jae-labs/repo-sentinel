@@ -11,7 +11,7 @@ from sentinel.__main__ import main
 from sentinel.specialized import advisory_severity, fixed_versions, scan
 
 
-class SpecializedFailureTests(unittest.TestCase):
+class TestSpecializedFailure(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
 

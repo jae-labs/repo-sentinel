@@ -8,7 +8,7 @@ from pathlib import Path
 from sentinel.sarif import sanitized_sarif
 
 
-class SarifTests(unittest.TestCase):
+class TestSarif(unittest.TestCase):
     def test_removes_source_and_untrusted_messages(self):
         raw = {
             'version': '2.1.0',

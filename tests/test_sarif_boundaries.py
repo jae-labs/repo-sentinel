@@ -5,7 +5,7 @@ import unittest
 from sentinel.sarif import sanitized_sarif
 
 
-class SarifBoundaryTests(unittest.TestCase):
+class TestSarifBoundary(unittest.TestCase):
     def test_rejects_non_object_runs_and_results(self):
         for run, message in (
             (None, 'Invalid SARIF run'),

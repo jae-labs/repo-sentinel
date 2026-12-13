@@ -5,7 +5,7 @@ import unittest
 from sentinel.aggregate import priority_table, summary_excerpt
 
 
-class ReportPresentationTests(unittest.TestCase):
+class TestReportPresentation(unittest.TestCase):
     def test_literal_labels_preserve_markdown_table_columns(self):
         row = {
             'repo': 'fixture/repo',
