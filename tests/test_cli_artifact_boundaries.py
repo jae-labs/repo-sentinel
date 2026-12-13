@@ -34,6 +34,29 @@ class CliArtifactBoundaryTests(unittest.TestCase):
     def write_json(self, filename, data):
         (self.root / filename).write_text(json.dumps(data), encoding='utf-8')
 
+    def test_inventory_exports_nonempty_scan_matrix(self):
+        pin = 'A' * 40
+        self.write_json('inventory.json', [
+            {'repo': 'example/one', 'version': 'v1'},
+            {'repo': 'example/two', 'version': 'v2', 'source_commit': pin,
+             'image': 'ghcr.io/example/two@sha256:' + 'b' * 64,
+             'platform': 'linux/arm64', 'osv_resolve': False},
+        ])
+        output = self.root / 'github-output'
+        result = self.cli('inventory', 'inventory.json', GITHUB_OUTPUT=str(output))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = dict(line.split('=', 1) for line in output.read_text().splitlines())
+        self.assertEqual(entries['has_targets'], 'true')
+        targets = json.loads(entries['targets'])
+        self.assertEqual(len(targets), 2)
+        self.assertEqual((targets[0]['repo'], targets[0]['version']), ('example/one', 'v1'))
+        self.assertIs(targets[0]['osv_resolve'], True)
+        self.assertEqual((targets[1]['repo'], targets[1]['version']), ('example/two', 'v2'))
+        self.assertIs(targets[1]['osv_resolve'], False)
+        self.assertEqual(targets[1]['source_commit'], pin.lower())
+        self.assertEqual(targets[1]['image'], 'ghcr.io/example/two@sha256:' + 'b' * 64)
+        self.assertEqual(targets[1]['platform'], 'linux/arm64')
+
     def test_summary_surfaces_partial_scanner_and_image_diagnostics(self):
         self.write_json('results.json', {'SchemaVersion': 2, 'Results': []})
         self.write_json('image-results.json', {'SchemaVersion': 2, 'Results': []})
