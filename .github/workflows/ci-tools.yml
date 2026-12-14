@@ -7,8 +7,6 @@ on:
         description: Dot dispatcher run ID for correlation.
         required: false
         type: string
-  schedule:
-    - cron: '0 9 * * *'
 permissions:
   contents: read
 concurrency:
