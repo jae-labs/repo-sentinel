@@ -24,12 +24,10 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 2. In GitHub Actions, run the matching workflow on the branch you intend to scan.
 3. Open the workflow run's summary and artifacts for the results.
 
-| Scan | Inventory | Schedule (UTC) | Other triggers |
-| --- | --- | --- | --- |
-| [Home Assistant dependencies](.github/workflows/homeassistant.yml) | [Home Assistant](inventories/homeassistant.json) | Daily at 09:00 | Push to `main`, manual |
-| [CI tools](.github/workflows/ci-tools.yml) | [CI tools](inventories/ci-tools.json) | Daily at 09:00 | Manual |
-
-Both scans can be dispatched on `main` by the [Dot dispatcher](.github/workflows/dot-scan-dispatch.yml). It uses the repository's short-lived GitHub token only to start these two workflows; each scan run's title includes the dispatcher run ID. Keep the existing GitHub schedules as fallback until the Dot's 09:00 UTC dispatch has been verified end to end.
+| Scan | Inventory | Triggers |
+| --- | --- | --- |
+| [Home Assistant dependencies](.github/workflows/homeassistant.yml) | [Home Assistant](inventories/homeassistant.json) | Manual |
+| [CI tools](.github/workflows/ci-tools.yml) | [CI tools](inventories/ci-tools.json) | Manual |
 
 The CI tools inventory tracks selected tools installed directly in shared workflows. It is a snapshot and needs updating when tool versions change. It scans source repositories, not published binaries; the scanner currently permits one revision per repository, so it does not cover every version when the same tool is installed at multiple versions.
 

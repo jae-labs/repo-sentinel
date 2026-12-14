@@ -1,16 +1,12 @@
 name: Home Assistant dependencies
-run-name: ${{ inputs.dot_dispatch_id && format('Home Assistant dependencies · Dot dispatch {0}', inputs.dot_dispatch_id) || 'Home Assistant dependencies' }}
+run-name: ${{ inputs.dispatch_id && format('Home Assistant dependencies · dispatch {0}', inputs.dispatch_id) || 'Home Assistant dependencies' }}
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
-      dot_dispatch_id:
-        description: Dot dispatcher run ID for correlation.
+      dispatch_id:
+        description: Dispatcher run ID for correlation.
         required: false
         type: string
-  schedule:
-    - cron: '0 9 * * *'
 permissions:
   contents: read
 concurrency:
