@@ -26,7 +26,7 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 
 | Scan | Inventory | Triggers |
 | --- | --- | --- |
-| [Home Assistant dependencies](.github/workflows/homeassistant.yml) | [Home Assistant](inventories/homeassistant.json) | Manual, push to `main` |
+| [Home Assistant dependencies](.github/workflows/homeassistant.yml) | [Home Assistant](inventories/homeassistant.json) | Manual |
 | [CI tools](.github/workflows/ci-tools.yml) | [CI tools](inventories/ci-tools.json) | Manual |
 
 The CI tools inventory tracks selected tools installed directly in shared workflows. It is a snapshot and needs updating when tool versions change. It scans source repositories, not published binaries; the scanner currently permits one revision per repository, so it does not cover every version when the same tool is installed at multiple versions.
