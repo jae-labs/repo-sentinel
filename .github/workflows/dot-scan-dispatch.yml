@@ -1,0 +1,28 @@
+name: Dot scan dispatch
+on:
+  push:
+    branches: [dot-scan-dispatch]
+permissions: {}
+jobs:
+  dispatch:
+    name: Dispatch ${{ matrix.workflow }}
+    if: >-
+      github.repository == 'jae-labs/repo-sentinel' &&
+      !github.event.created &&
+      !github.event.forced &&
+      startsWith(github.event.head_commit.message, 'chore: dispatch Repo Sentinel scans ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        workflow: [homeassistant.yml, ci-tools.yml]
+    steps:
+      - name: Trigger the scanner on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: jae-labs/repo-sentinel
+          SCAN_WORKFLOW: ${{ matrix.workflow }}
+        run: gh workflow run "$SCAN_WORKFLOW" --ref main -f "dot_dispatch_id=$GITHUB_RUN_ID"

@@ -1,6 +1,12 @@
 name: CI tools
+run-name: ${{ inputs.dot_dispatch_id && format('CI tools · Dot dispatch {0}', inputs.dot_dispatch_id) || 'CI tools' }}
 on:
   workflow_dispatch:
+    inputs:
+      dot_dispatch_id:
+        description: Dot dispatcher run ID for correlation.
+        required: false
+        type: string
   schedule:
     - cron: '0 9 * * *'
 permissions:
