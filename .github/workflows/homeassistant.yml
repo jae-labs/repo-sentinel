@@ -1,8 +1,6 @@
 name: Home Assistant dependencies
 run-name: ${{ inputs.dispatch_id && format('Home Assistant dependencies · dispatch {0}', inputs.dispatch_id) || 'Home Assistant dependencies' }}
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       dispatch_id:
