@@ -1,7 +1,7 @@
-name: Dot scan dispatch
+name: Scan dispatch
 on:
   push:
-    branches: [dot-scan-dispatch]
+    branches: [scan-dispatch]
 permissions: {}
 jobs:
   dispatch:
@@ -10,7 +10,7 @@ jobs:
       github.repository == 'jae-labs/repo-sentinel' &&
       !github.event.created &&
       !github.event.forced &&
-      startsWith(github.event.head_commit.message, 'chore: dispatch Repo Sentinel scans ')
+      startsWith(github.event.head_commit.message, 'ci: dispatch Repo Sentinel scans ')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -25,4 +25,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: jae-labs/repo-sentinel
           SCAN_WORKFLOW: ${{ matrix.workflow }}
-        run: gh workflow run "$SCAN_WORKFLOW" --ref main -f "dot_dispatch_id=$GITHUB_RUN_ID"
+        run: gh workflow run "$SCAN_WORKFLOW" --ref main -f "dispatch_id=$GITHUB_RUN_ID"
