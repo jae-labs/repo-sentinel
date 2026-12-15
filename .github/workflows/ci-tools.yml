@@ -7,13 +7,14 @@ on:
         description: Dispatcher run ID for correlation.
         required: false
         type: string
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: ci-tools-scans
   cancel-in-progress: false
 jobs:
   scan:
+    permissions:
+      contents: read
     uses: jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@main
 
     with:
