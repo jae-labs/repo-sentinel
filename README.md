@@ -47,34 +47,6 @@ Each run publishes one summary with CISA KEV matches, grouped critical and high 
 
 Missing or invalid required reports fail the run after the combined summary is written. Semgrep artifacts record the registry ruleset digest.
 
-## Local Development
-
-Use the Python version in [`.python-version`](.python-version). Use uv to install from the committed `uv.lock`. Requirements and development dependencies are in
-[`pyproject.toml`](pyproject.toml):
-
-```sh
-uv sync --locked --group dev
-```
-
-Run the local checks:
-
-```sh
-uv run --locked ruff check
-uv run --locked ruff format --check
-uv run --locked mypy
-uv run --locked python -m unittest discover -s tests -v
-```
-
-Validate both inventories locally by supplying the output file expected by the GitHub Actions CLI:
-
-```sh
-for inventory in inventories/*.json; do
-  GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory "$inventory"
-done
-```
-
-CI also validates workflows with actionlint. Honeycomb build events are optional and do not block CI.
-
 ## Project Structure
 
 ```text
