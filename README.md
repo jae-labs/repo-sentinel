@@ -36,12 +36,13 @@ Inventories are JSON arrays. Targets require `repo` (`owner/repository`) and `ve
 - `source_commit` pins a full commit SHA when the component version has no matching repository tag.
 - `image` and `platform` select a published container image and architecture.
 - `osv_resolve: false` skips transitive resolution for that target.
+- `skip_dirs` lists relative paths or globs (such as test fixtures) to exclude from source scanning.
 
 Unresolved versions fall back to the default branch. An unavailable `source_commit` fails the source checkout.
 
 ## Results
 
-Each run publishes one summary with CISA KEV matches, grouped critical and high findings, and coverage gaps. Per-target Markdown, JSON, and SARIF artifacts and the combined Markdown report are retained for 30 days.
+Each run publishes one summary with CISA KEV matches, high-EPSS vulnerabilities, grouped critical and high findings, and coverage gaps. Per-target Markdown, JSON, and SARIF artifacts and the combined Markdown report are retained for 7 days.
 
 Missing or invalid required reports fail the run after the combined summary is written. Semgrep artifacts record the registry ruleset digest.
 
@@ -76,3 +77,19 @@ See [LICENSE](LICENSE).
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=jae-labs/repo-sentinel&type=date&legend=top-left)](https://www.star-history.com/#jae-labs/repo-sentinel&type=date&legend=top-left)
+
+## Report compatibility
+
+Evaluators can keep reading `combined-report/combined-report.md`. The separate
+`sentinel-coverage` artifact contains schema v1 `manifest.json` and
+`combined-report.json` with the same manifest, grouped severity counts and
+per-target coverage. Findings remain in the existing reports. Use the run ID,
+attempt and Markdown SHA-256 to match the files. Run identifiers are strings
+and can be null outside Actions.
+
+Coverage is `empty` for zero targets, `incomplete` for missing required evidence,
+`degraded` for other reported gaps and `complete` otherwise. The gap count includes
+incomplete targets. Coverage reflects the existing Markdown checks only.
+Use Actions for the final workflow conclusion. Missing metadata means unknown
+coverage, including runs produced by older versions. Never infer resolution
+from missing evidence.

@@ -62,6 +62,16 @@ class TestInventory(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_inventory([dict(target, source_commit='a' * 7)])
 
+    def test_skip_dirs_validation(self):
+        target = {'repo': 'a/b', 'version': 'v1'}
+        self.assertEqual(
+            parse_inventory([dict(target, skip_dirs=['cli/tests', 'pkg/*/testdata'])])[0].skip_dirs,
+            ('cli/tests', 'pkg/*/testdata'),
+        )
+        for bad in ('/abs', '../escape', '--flag', ''):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                parse_inventory([dict(target, skip_dirs=[bad])])
+
     def test_empty_inventory_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

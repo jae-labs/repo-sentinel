@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -180,6 +181,29 @@ class TestReportPipeline(unittest.TestCase):
             )
             combined = (root / 'combined-report.md').read_text()
             self.assertEqual(summary.read_text(), combined)
+            metadata = root / 'manifest.json'
+            report = root / 'combined-report.json'
+            manifest = json.loads(metadata.read_text())
+            self.assertEqual(manifest['coverage_status'], 'degraded')
+            self.assertEqual(manifest['markdown_sha256'], hashlib.sha256(combined.encode()).hexdigest())
+            self.assertEqual(manifest['targets_with_coverage_gaps'], 1)
+            self.assertEqual(manifest['incomplete_targets'], 0)
+            self.assertEqual(manifest['received_source_reports'], 1)
+            self.assertEqual(json.loads(report.read_text())['manifest'], manifest)
+            self.assertEqual(json.loads(report.read_text())['grouped_counts'], {'critical': 0, 'high': 2})
+            self.assertNotIn('redaction-sentinel', report.read_text())
+            before = report.read_bytes()
+            summary.unlink()
+            cli(
+                'aggregate',
+                inventory,
+                root / 'artifacts',
+                '--cisa-catalog',
+                catalog,
+                extra={'GITHUB_STEP_SUMMARY': str(summary)},
+            )
+            self.assertEqual(before, report.read_bytes())
+            self.assertEqual(summary.read_text(), combined)
             self.assertIn('OSV transitive resolution disabled', combined)
             for expected in (
                 '0 critical and 2 high',
@@ -205,6 +229,11 @@ class TestReportPipeline(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             combined = (root / 'combined-report.md').read_text()
             self.assertEqual(summary.read_text(), combined)
+            failed = json.loads(report.read_text())
+            self.assertEqual(failed['manifest'], json.loads(metadata.read_text()))
+            self.assertEqual(failed['manifest']['coverage_status'], 'incomplete')
+            self.assertEqual(failed['manifest']['incomplete_targets'], 1)
+            self.assertIn('specialized scans unavailable', failed['targets'][0]['missing_required'])
             self.assertIn('specialized scans unavailable', combined)
             self.assertIn('0 critical and 1 high', combined)
 

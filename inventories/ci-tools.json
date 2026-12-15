@@ -1,11 +1,19 @@
 [
   {
     "repo": "anchore/syft",
-    "version": "v1.57.2"
+    "version": "v1.57.2",
+    "skip_dirs": [
+      "syft/pkg/cataloger/**/testdata",
+      "cmd/syft/internal/test"
+    ]
   },
   {
     "repo": "aquasecurity/trivy",
-    "version": "v0.77.0"
+    "version": "v0.77.0",
+    "skip_dirs": [
+      "integration/testdata",
+      "pkg/**/testdata"
+    ]
   },
   {
     "repo": "dotenv-linter/dotenv-linter",
@@ -17,7 +25,11 @@
   },
   {
     "repo": "google/osv-scanner",
-    "version": "v2.7.1"
+    "version": "v2.7.1",
+    "skip_dirs": [
+      "cmd/osv-scanner/scan/source/testdata",
+      "internal/**/testdata"
+    ]
   },
   {
     "repo": "hadolint/hadolint",
@@ -41,7 +53,10 @@
   },
   {
     "repo": "semgrep/semgrep",
-    "version": "v1.185.0"
+    "version": "v1.185.0",
+    "skip_dirs": [
+      "cli/tests"
+    ]
   },
   {
     "repo": "zizmorcore/zizmor",

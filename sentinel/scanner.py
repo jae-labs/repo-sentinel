@@ -23,6 +23,7 @@ class Target:
     platform: str = ''
     osv_resolve: bool = True
     source_commit: str = ''
+    skip_dirs: tuple[str, ...] = ()
 
 
 def parse_inventory(value: Any) -> list[Target]:
@@ -68,8 +69,18 @@ def parse_inventory(value: Any) -> list[Target]:
             source_commit and not re.fullmatch(r'[0-9a-fA-F]{40}', source_commit)
         ):
             raise ValueError('source_commit must be a full Git commit SHA')
+        raw_skip_dirs = item.get('skip_dirs', [])
+        if not isinstance(raw_skip_dirs, list) or not all(
+            isinstance(d, str)
+            and d
+            and not d.startswith(('/', '-'))
+            and '..' not in Path(d).parts
+            and re.fullmatch(r'[A-Za-z0-9_.*@/-]+', d)
+            for d in raw_skip_dirs
+        ):
+            raise ValueError('skip_dirs must be a list of safe relative paths or globs')
         seen.add(repo.lower())
-        targets.append(Target(repo, version, image, platform, osv_resolve, source_commit.lower()))
+        targets.append(Target(repo, version, image, platform, osv_resolve, source_commit.lower(), tuple(raw_skip_dirs)))
     return targets
 
 

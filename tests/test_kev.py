@@ -1,9 +1,10 @@
+import gzip
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from sentinel.kev import kev_section, load_catalog
+from sentinel.kev import epss_section, kev_section, load_catalog, load_epss_catalog
 from sentinel.scanner import Target
 
 
@@ -122,6 +123,57 @@ class TestKev(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     load_catalog(path)
                 self.assertIn('catalog unavailable', kev_section([], root, path))
+
+    def test_epss_section_filters_and_sorts_gzipped_scores(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            epss_path = root / 'epss.csv.gz'
+            with gzip.open(epss_path, 'wt', encoding='utf-8') as handle:
+                handle.write('#model_version:v2025.03.14,score_date:2026-12-15T00:00:00+0000\n')
+                handle.write('cve,epss,percentile\n')
+                handle.write('CVE-2024-12345,0.85,0.99\n')
+                handle.write('CVE-2025-54321,0.02,0.50\n')
+            scores, score_date = load_epss_catalog(epss_path)
+            self.assertEqual(score_date, '2026-12-15')
+            self.assertAlmostEqual(scores['CVE-2024-12345'][0], 0.85)
+            target = Target('a/b', 'v1')
+            artifact = root / 'scan-0'
+            artifact.mkdir()
+            (artifact / 'status.json').write_text(
+                json.dumps({'repository': 'a/b', 'version': 'v1', 'scan_outcome': 'success'})
+            )
+            (artifact / 'results.json').write_text(
+                json.dumps(
+                    {
+                        'SchemaVersion': 2,
+                        'Results': [
+                            {
+                                'Vulnerabilities': [
+                                    {
+                                        'VulnerabilityID': 'CVE-2024-12345',
+                                        'PkgName': 'pkg',
+                                        'InstalledVersion': '1',
+                                        'FixedVersion': '2',
+                                    },
+                                    {
+                                        'VulnerabilityID': 'CVE-2025-54321',
+                                        'PkgName': 'low',
+                                        'InstalledVersion': '1',
+                                        'FixedVersion': '2',
+                                    },
+                                ]
+                            }
+                        ],
+                    }
+                )
+            )
+            section = epss_section([target], root, epss_path)
+            self.assertIn('2026-12-15', section)
+            self.assertIn('85.0%', section)
+            self.assertIn('CVE-2024-12345', section)
+            self.assertNotIn('CVE-2025-54321', section)
+            self.assertEqual(epss_section([target], root, None), '')
+            self.assertIn('EPSS catalog unavailable', epss_section([target], root, root / 'missing.csv.gz'))
 
 
 if __name__ == '__main__':
