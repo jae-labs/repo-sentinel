@@ -3,7 +3,7 @@
     "repo": "anchore/syft",
     "version": "v1.57.2",
     "skip_dirs": [
-      "syft/pkg/cataloger/*/testdata",
+      "syft/pkg/cataloger/**/testdata",
       "cmd/syft/internal/test"
     ]
   },
@@ -12,7 +12,7 @@
     "version": "v0.77.0",
     "skip_dirs": [
       "integration/testdata",
-      "pkg/*/testdata"
+      "pkg/**/testdata"
     ]
   },
   {
@@ -28,7 +28,7 @@
     "version": "v2.7.1",
     "skip_dirs": [
       "cmd/osv-scanner/scan/source/testdata",
-      "internal/*/testdata"
+      "internal/**/testdata"
     ]
   },
   {

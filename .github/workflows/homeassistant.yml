@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan:
-    uses: jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@test/sentinel-resilience
+    uses: jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@main
 
     with:
       inventory: inventories/homeassistant.json
