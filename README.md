@@ -57,6 +57,10 @@ tests/                               unit tests
 pyproject.toml                       Python dependencies and tool configuration
 ```
 
+## Local checks
+
+Run `make ci` to sync the locked Python environment, run Ruff and mypy, and execute offline tests. Use `make lint`, `make test` or `make fmt` for individual tasks.
+
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/jae-labs/repo-sentinel?tab=contributing-ov-file).
