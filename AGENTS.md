@@ -79,17 +79,11 @@ Apply these defaults to new code and tests while preserving platform- or API-req
 
 ## Commands
 
-- `python3 -m pip install --group dev` — install development dependencies
-- `ruff check && ruff format --check` — lint and format check
-- `mypy` — type-check `sentinel/`
-- `GITHUB_OUTPUT=/dev/null python3 -m sentinel inventory inventories/ci-tools.json` — validate an inventory locally
+- `make ci` — sync locked `uv` environment and run `ruff check`, `ruff format --check`, `mypy`, and unit tests
+- `GITHUB_OUTPUT=/dev/null uv run --locked python -m sentinel inventory inventories/ci-tools.json` — validate an inventory locally
 
 ## Constraints
 
 - Target Python 3.14 and keep `pyproject.toml` dependency groups and Ruff/mypy settings intact.
 - Inventory targets require `repo` (`owner/repository`) and `version`; pin `source_commit` to a full SHA when no matching tag exists.
 - Keep missing/invalid required scan reports failing the run after the combined summary is written.
-
-## Testing
-
-- Run `python3 -m unittest discover -s tests -v` to run unit tests.
