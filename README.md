@@ -13,10 +13,8 @@ Repo Sentinel scans public GitHub repositories and container images for dependen
 
 ## Stack
 
-- Python and CVSS
-- Trivy, OSV-Scanner, Semgrep, Bandit, and Hadolint
-- unittest, Ruff, and mypy
-- GitHub Actions
+- **Runtime:** Python
+- **Scanners:** Trivy, OSV-Scanner, Semgrep, Bandit, Hadolint
 
 ## Quick Start
 
