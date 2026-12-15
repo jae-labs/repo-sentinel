@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -123,6 +124,7 @@ def main() -> int:
     aggregate.add_argument('inventory', type=Path)
     aggregate.add_argument('artifacts', type=Path)
     aggregate.add_argument('--cisa-catalog', type=Path)
+    aggregate.add_argument('--epss-catalog', type=Path)
     args = parser.parse_args()
     if args.command == 'inventory':
         targets = parse_inventory(json.loads(args.path.read_text(encoding='utf-8')))
@@ -132,7 +134,13 @@ def main() -> int:
     elif args.command == 'specialized':
         from sentinel.specialized import scan as specialized_scan
 
-        result = specialized_scan(args.path, resolve_osv=os.environ.get('OSV_RESOLVE') != 'false')
+        raw_skip = os.environ.get('SKIP_DIRS', '')
+        skip_dirs: tuple[str, ...] = ()
+        if raw_skip:
+            parsed_skip = json.loads(raw_skip)
+            if isinstance(parsed_skip, list) and all(isinstance(item, str) for item in parsed_skip):
+                skip_dirs = tuple(parsed_skip)
+        result = specialized_scan(args.path, resolve_osv=os.environ.get('OSV_RESOLVE') != 'false', skip_dirs=skip_dirs)
         Path('specialized.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
         if any(entry['status'] in ('incomplete', 'partial') for entry in result['coverage']):
             print('::warning::Incomplete scanner coverage. See the scan report.')
@@ -160,10 +168,31 @@ def main() -> int:
             print(f'::warning::Requested version unavailable for {target.repo}. Scanning the default branch.')
     elif args.command == 'aggregate':
         targets = parse_inventory(json.loads(args.inventory.read_text(encoding='utf-8')))
-        aggregate_result = aggregate_reports(targets, args.artifacts, args.cisa_catalog)
+        aggregate_result = aggregate_reports(targets, args.artifacts, args.cisa_catalog, args.epss_catalog)
         Path('combined-report.md').write_text(aggregate_result.markdown, encoding='utf-8')
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as out:
             out.write(summary_excerpt(aggregate_result.markdown))
+        manifest = {
+            'schema_version': 1,
+            'inventory': args.inventory.stem,
+            'inventory_sha256': hashlib.sha256(args.inventory.read_bytes()).hexdigest(),
+            'markdown_sha256': hashlib.sha256(aggregate_result.markdown.encode()).hexdigest(),
+            'run_id': os.getenv('GITHUB_RUN_ID'),
+            'run_attempt': os.getenv('GITHUB_RUN_ATTEMPT'),
+            'commit': os.getenv('GITHUB_SHA'),
+            'coverage_status': aggregate_result.coverage_status,
+            'expected_targets': len(targets),
+            'received_source_reports': aggregate_result.received_source_reports,
+            'targets_with_coverage_gaps': aggregate_result.targets_with_gaps,
+            'incomplete_targets': aggregate_result.incomplete_targets,
+        }
+        report = {
+            'manifest': manifest,
+            'grouped_counts': aggregate_result.grouped_counts,
+            'targets': aggregate_result.coverage,
+        }
+        for filename, payload in [('combined-report.json', report), ('manifest.json', manifest)]:
+            Path(filename).write_text(json.dumps(payload, indent=2, sort_keys=True) + '\n', encoding='utf-8')
         if aggregate_result.incomplete_targets:
             print(
                 f'::error::{aggregate_result.incomplete_targets}/{len(targets)} target scans incomplete. '

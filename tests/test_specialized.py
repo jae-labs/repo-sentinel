@@ -30,6 +30,8 @@ class TestSpecialized(unittest.TestCase):
             self.assertEqual(len(items['docker']), 1)
             self.assertEqual(len(items['go']), 1)
             self.assertEqual(len(items['dependencies']), 2)
+            filtered = detect(root, skip_dirs=('app',))
+            self.assertEqual(filtered, {'python': [], 'docker': [], 'go': [], 'dependencies': []})
 
     def test_scanners_process_findings_and_track_failures(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -170,7 +172,7 @@ class TestSpecialized(unittest.TestCase):
 
             def fake_run(args, **kwargs):
                 if args[0] == 'osv-scanner':
-                    self.assertEqual(kwargs['timeout'], 300)
+                    self.assertEqual(kwargs['timeout'], 600)
                     raise subprocess.TimeoutExpired(args, kwargs['timeout'])
                 return subprocess.CompletedProcess(
                     args,
@@ -190,7 +192,7 @@ class TestSpecialized(unittest.TestCase):
             ):
                 result = scan(root)
             self.assertEqual(result['coverage'][0]['status'], 'incomplete')
-            self.assertIn('timed out after 5 minutes', result['coverage'][0]['detail'])
+            self.assertIn('timed out after 10 minutes', result['coverage'][0]['detail'])
             self.assertEqual([call.args[0][0] for call in runner.call_args_list], ['osv-scanner', 'bandit'])
             self.assertEqual([row['rule'] for row in result['findings']], ['B608'])
 

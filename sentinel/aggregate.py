@@ -10,7 +10,7 @@ from typing import Any
 from urllib.parse import quote
 
 from sentinel.extra_scanners import dependency_scope
-from sentinel.kev import finding_cves, kev_section
+from sentinel.kev import epss_section, finding_cves, kev_section
 from sentinel.reports import parse_semgrep, parse_specialized, valid_trivy_report
 from sentinel.scanner import Target, cell, findings, priority_severity, scan_diagnostics, short_description
 
@@ -23,6 +23,18 @@ SARIF_FILES = ('results.sarif', 'image-results.sarif', 'semgrep.sarif', 'osv.sar
 class AggregateResult:
     markdown: str
     incomplete_targets: int
+    coverage: list[dict[str, Any]]
+    received_source_reports: int
+    targets_with_gaps: int
+    grouped_counts: dict[str, int]
+
+    @property
+    def coverage_status(self) -> str:
+        if not self.coverage:
+            return 'empty'
+        if self.incomplete_targets:
+            return 'incomplete'
+        return 'degraded' if self.targets_with_gaps else 'complete'
 
 
 def read_object(path: Path) -> dict[str, Any]:
@@ -120,10 +132,18 @@ def priority_table(rows: list[dict[str, str]]) -> str:
     return '\n'.join(lines) + '\n\n'
 
 
-def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path | None = None) -> AggregateResult:
+def aggregate_reports(
+    targets: list[Target],
+    artifacts: Path,
+    catalog_path: Path | None = None,
+    epss_path: Path | None = None,
+) -> AggregateResult:
     if not targets:
-        return AggregateResult('# Combined scan report\n\nNo targets configured.\n', 0)
+        return AggregateResult(
+            '# Combined scan report\n\nNo targets configured.\n', 0, [], 0, 0, {'critical': 0, 'high': 0}
+        )
 
+    records: list[dict[str, Any]] = []
     overview: list[str] = []
     priority: list[dict[str, str]] = []
     available = partial = unmatched = unknown_semgrep = incomplete = 0
@@ -267,6 +287,17 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
             notes.append('SARIF missing: ' + ', '.join(missing))
         if missing_reports:
             incomplete += 1
+        records.append(
+            {
+                'repository': target.repo,
+                'version': target.version,
+                'artifact': directory.name if directory.is_dir() else None,
+                'source_report_received': source_count != '—',
+                'missing_required': missing_reports,
+                'gaps': gaps,
+                'notes': notes,
+            }
+        )
         gaps = missing_reports + gaps
         if gaps:
             partial += 1
@@ -301,16 +332,24 @@ def aggregate_reports(targets: list[Target], artifacts: Path, catalog_path: Path
     markdown = (
         heading
         + kev_section(targets, artifacts, catalog_path)
+        + epss_section(targets, artifacts, epss_path)
         + priority_table(priority)
         + table
         + '\n'.join(overview)
         + '\n\n</details>\n'
     )
-    return AggregateResult(markdown, incomplete)
+    return AggregateResult(
+        markdown, incomplete, records, available, partial, {'critical': counts['CRITICAL'], 'high': counts['HIGH']}
+    )
 
 
-def combined_report(targets: list[Target], artifacts: Path, catalog_path: Path | None = None) -> str:
-    return aggregate_reports(targets, artifacts, catalog_path).markdown
+def combined_report(
+    targets: list[Target],
+    artifacts: Path,
+    catalog_path: Path | None = None,
+    epss_path: Path | None = None,
+) -> str:
+    return aggregate_reports(targets, artifacts, catalog_path, epss_path).markdown
 
 
 def summary_excerpt(report: str, byte_limit: int = 900_000) -> str:

@@ -76,3 +76,19 @@ See [LICENSE](LICENSE).
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=jae-labs/repo-sentinel&type=date&legend=top-left)](https://www.star-history.com/#jae-labs/repo-sentinel&type=date&legend=top-left)
+
+## Report compatibility
+
+Evaluators can keep reading `combined-report/combined-report.md`. The separate
+`sentinel-coverage` artifact contains schema v1 `manifest.json` and
+`combined-report.json` with the same manifest, grouped severity counts and
+per-target coverage. Findings remain in the existing reports. Use the run ID,
+attempt and Markdown SHA-256 to match the files. Run identifiers are strings
+and can be null outside Actions.
+
+Coverage is `empty` for zero targets, `incomplete` for missing required evidence,
+`degraded` for other reported gaps and `complete` otherwise. The gap count includes
+incomplete targets. Coverage reflects the existing Markdown checks only.
+Use Actions for the final workflow conclusion. Missing metadata means unknown
+coverage, including runs produced by older versions. Never infer resolution
+from missing evidence.

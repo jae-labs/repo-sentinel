@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
@@ -17,10 +19,24 @@ from cvss.exceptions import CVSSError
 
 from sentinel.reports import Coverage, CoverageStatus, Finding, SpecializedReport
 
-OSV_TIMEOUT_SECONDS = 300
+OSV_TIMEOUT_SECONDS = 600
+BANDIT_WORKERS = 4
 
 
-def detect(root: Path) -> dict[str, list[Path]]:
+def _is_skipped(rel_path: str, skip_dirs: tuple[str, ...]) -> bool:
+    if not skip_dirs:
+        return False
+    norm = rel_path.replace('\\', '/').strip('./')
+    for pattern in skip_dirs:
+        pat = pattern.strip('./').rstrip('/')
+        if not pat:
+            continue
+        if norm == pat or norm.startswith(pat + '/') or fnmatch(norm, pat) or fnmatch(norm, pat + '/*'):
+            return True
+    return False
+
+
+def detect(root: Path, *, skip_dirs: tuple[str, ...] = ()) -> dict[str, list[Path]]:
     found: dict[str, list[Path]] = {'python': [], 'docker': [], 'go': [], 'dependencies': []}
     dependency_names = {
         'requirements.txt',
@@ -40,10 +56,19 @@ def detect(root: Path) -> dict[str, list[Path]]:
         'composer.lock',
     }
     for directory, dirs, files in os.walk(root, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if d not in {'.git', 'node_modules', '.venv', 'venv', '__pycache__'})
+        rel_dir = Path(directory).relative_to(root).as_posix()
+        dirs[:] = sorted(
+            d
+            for d in dirs
+            if d not in {'.git', 'node_modules', '.venv', 'venv', '__pycache__'}
+            and not _is_skipped(d if rel_dir == '.' else f'{rel_dir}/{d}', skip_dirs)
+        )
         for name in sorted(files):
             path = Path(directory) / name
             if path.is_symlink():
+                continue
+            rel_file = name if rel_dir == '.' else f'{rel_dir}/{name}'
+            if _is_skipped(rel_file, skip_dirs):
                 continue
             if name.endswith('.py'):
                 found['python'].append(path)
@@ -151,8 +176,8 @@ def advisory_severity(vulnerability: dict[str, Any], package: dict[str, Any] | N
     return 'UNRATED'
 
 
-def scan(root: Path, *, resolve_osv: bool = True) -> SpecializedReport:
-    files = detect(root)
+def scan(root: Path, *, resolve_osv: bool = True, skip_dirs: tuple[str, ...] = ()) -> SpecializedReport:
+    files = detect(root, skip_dirs=skip_dirs)
     findings: list[Finding] = []
     coverage: list[Coverage] = []
     if not shutil.which('osv-scanner'):
@@ -192,6 +217,9 @@ def scan(root: Path, *, resolve_osv: bool = True) -> SpecializedReport:
                 raise ValueError('missing results')
             for group in data.get('results', []):
                 source = str(group.get('source', {}).get('path', 'unknown'))
+                rel_source = source.split('/target/', 1)[-1].removeprefix('target/')
+                if _is_skipped(rel_source, skip_dirs):
+                    continue
                 for package in group.get('packages', []):
                     pkg = package.get('package') or {}
                     for vuln in package.get('vulnerabilities', []):
@@ -260,13 +288,26 @@ def scan(root: Path, *, resolve_osv: bool = True) -> SpecializedReport:
         reasons: list[str] = []
         successful_batches = 0
         python_files = files['python']
-        # Batch files to bound memory and command size.
-        for offset in range(0, len(python_files), 100):
-            batch = python_files[offset : offset + 100]
+        # Batch files to bound memory and command size, running batches concurrently.
+        batches = [python_files[offset : offset + 100] for offset in range(0, len(python_files), 100)]
+
+        def run_bandit_batch(batch: list[Path]) -> tuple[list[Path], subprocess.CompletedProcess[str] | Exception]:
             try:
-                result = timed_run(
+                proc = timed_run(
                     ['bandit', '--quiet', '-f', 'json', '--exit-zero', '--ignore-nosec', *(str(path) for path in batch)]
                 )
+                return batch, proc
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                return batch, exc
+
+        with ThreadPoolExecutor(max_workers=min(BANDIT_WORKERS, len(batches))) as pool:
+            batch_results = list(pool.map(run_bandit_batch, batches))
+
+        for batch, outcome in batch_results:
+            try:
+                if isinstance(outcome, Exception):
+                    raise outcome
+                result = outcome
                 if result.returncode != 0:
                     raise ValueError(f'exit {result.returncode}; {diagnostic_category(result.stderr)}')
                 data = json.loads(result.stdout)
