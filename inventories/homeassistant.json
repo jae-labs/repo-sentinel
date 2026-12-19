@@ -1,7 +1,7 @@
 [
   {"repo":"home-assistant/core","version":"2026.12.2","kind":"core","image":"ghcr.io/home-assistant/green-homeassistant:2026.12.2","platform":"linux/arm64"},
   {"repo":"home-assistant/operating-system","version":"18.4","kind":"host"},
-  {"repo":"home-assistant/supervisor","version":"2026.12.2","kind":"host","image":"ghcr.io/home-assistant/aarch64-hassio-supervisor:2026.12.2","platform":"linux/arm64"},
+  {"repo":"home-assistant/supervisor","version":"2026.12.4","kind":"host","image":"ghcr.io/home-assistant/aarch64-hassio-supervisor:2026.12.4","platform":"linux/arm64"},
   {"repo":"home-assistant/app-matter-server","version":"9.3.0","kind":"app","image":"ghcr.io/home-assistant/app-matter-server:9.3.0","platform":"linux/arm64"},
   {"repo":"hassio-addons/app-ssh","version":"24.2.1","kind":"app","image":"ghcr.io/hassio-addons/ssh:24.2.1","platform":"linux/arm64"},
   {"repo":"tsightler/ring-mqtt-ha-addon","version":"5.9.3","kind":"app","source_commit":"37f32d82147fcc89f0d5b2d84e09e9424e0e3fb2","note":"App wrapper","image":"tsightler/ring-mqtt:5.9.3","platform":"linux/arm64"},
