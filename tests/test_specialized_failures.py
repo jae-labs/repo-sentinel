@@ -23,13 +23,54 @@ class TestSpecializedFailure(unittest.TestCase):
         with (
             patch('sentinel.specialized.shutil.which', return_value='/mock/osv'),
             patch('sentinel.specialized.timed_run', return_value=result),
+            patch('sentinel.specialized.time.sleep') as sleep,
         ):
             report = scan(self.root)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [15, 45])
         osv = report['coverage'][0]
         self.assertEqual(osv['status'], 'partial')
         self.assertIn('1 diagnostic lines (network or DNS)', osv['detail'])
         self.assertIn('Go call analysis enabled', osv['detail'])
         self.assertNotIn('/example/private/path', osv['detail'])
+
+    def test_retry_preserves_findings_and_budget(self):
+        package = {'package': {'name': 'demo', 'version': '1'}, 'vulnerabilities': [{'id': 'TEST-1'}]}
+        data = json.dumps({'results': [{'packages': [package]}]})
+        partial = subprocess.CompletedProcess([], 1, data, 'ERROR deadline exceeded')
+        for last, expected in (
+            (subprocess.CompletedProcess([], 0, '{"results":[]}', ''), 'completed'),
+            (subprocess.CompletedProcess([], 1, data, ''), 'completed'),
+            (subprocess.CompletedProcess([], 0, '{}', ''), 'partial'),
+            (subprocess.CompletedProcess([], 128, '', ''), 'partial'),
+            (subprocess.TimeoutExpired([], 464), 'partial'),
+        ):
+            with (
+                self.subTest(last=last),
+                patch('sentinel.specialized.shutil.which', return_value='/mock/osv'),
+                patch('sentinel.specialized.time.monotonic', side_effect=[0, 121, 136]),
+                patch('sentinel.specialized.time.sleep') as sleep,
+                patch('sentinel.specialized.timed_run', side_effect=[partial, last]) as run,
+            ):
+                report = scan(self.root)
+            self.assertEqual(report['coverage'][0]['status'], expected)
+            self.assertEqual([f['rule'] for f in report['findings']], ['TEST-1'])
+            self.assertEqual([c.kwargs['timeout'] for c in run.call_args_list], [600, 464])
+            sleep.assert_called_once_with(15)
+
+    def test_no_retry_for_insufficient_budget_or_persistent_errors(self):
+        for message in ('ERROR timeout', 'ERROR input parsing', 'ERROR timeout\nwarning: invalid format'):
+            result = subprocess.CompletedProcess([], 0, '{"results":[]}', message)
+            with (
+                self.subTest(message=message),
+                patch('sentinel.specialized.shutil.which', return_value='/mock/osv'),
+                patch('sentinel.specialized.time.monotonic', side_effect=[0, 590 if message == 'ERROR timeout' else 1]),
+                patch('sentinel.specialized.time.sleep') as sleep,
+                patch('sentinel.specialized.timed_run', return_value=result) as run,
+            ):
+                report = scan(self.root)
+            run.assert_called_once()
+            sleep.assert_not_called()
+            self.assertEqual(report['coverage'][0]['status'], 'partial')
 
     def test_osv_missing_results_and_unknown_exit_are_incomplete(self):
         for code, output in ((0, '{}'), (2, '{"results":[]}')):

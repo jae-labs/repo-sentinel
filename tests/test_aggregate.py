@@ -30,7 +30,13 @@ class TestCombinedReport(unittest.TestCase):
                     json.dumps(
                         {
                             'available': True,
-                            'errors': ['scanner ERROR test'] if index == 0 else [],
+                            'errors': [
+                                'scanner ERROR eval_conflict_error',
+                                'ERROR file with no instructions',
+                                'ERROR Dockerfile.nanorc',
+                            ]
+                            if index == 0
+                            else [],
                             'dependency_files': 0 if index == 0 else 3,
                         }
                     )
@@ -65,6 +71,9 @@ class TestCombinedReport(unittest.TestCase):
             self.assertIn('0 critical and 2 high', report)
             self.assertIn('Trivy detected no dependency files', report)
             self.assertIn('Trivy source scanner errors', report)
+            self.assertIn('Trivy policy evaluation conflict', report)
+            self.assertIn('Dockerfile without instructions', report)
+            self.assertIn('Nano syntax file treated as Dockerfile', report)
             self.assertIn('Container runs as root', report)
             self.assertIn('| c/three | v3 | **revision unavailable, Trivy source unavailable', report)
             (root / 'scan-1' / 'results.json').write_text('{broken')

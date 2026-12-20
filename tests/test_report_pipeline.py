@@ -171,7 +171,7 @@ class TestReportPipeline(unittest.TestCase):
                     }
                 )
             )
-            cli(
+            aggregation = cli(
                 'aggregate',
                 inventory,
                 root / 'artifacts',
@@ -179,6 +179,7 @@ class TestReportPipeline(unittest.TestCase):
                 catalog,
                 extra={'GITHUB_STEP_SUMMARY': str(summary)},
             )
+            self.assertIn('::warning::Degraded coverage on 1/1 targets', aggregation.stdout)
             combined = (root / 'combined-report.md').read_text()
             self.assertEqual(summary.read_text(), combined)
             metadata = root / 'manifest.json'

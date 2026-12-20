@@ -4,12 +4,34 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from sentinel.reports import Finding, SemgrepReport
+from sentinel.reports import FILE_TYPES, Finding, SemgrepReport
 from sentinel.scanner import cell, priority_severity, short_description
+
+
+def error_labels(error: Any) -> tuple[str, str]:
+    if not isinstance(error, dict):
+        return 'other', 'other'
+    # Semgrep may encode a tagged error as [kind, payload]. Never retain the payload.
+    tag = error.get('type')
+    if isinstance(tag, list) and tag:
+        tag = tag[0]
+    name = tag.lower() if isinstance(tag, str) else ''
+    if 'timeout' in name:
+        kind = 'timeout'
+    elif 'parse' in name or 'parsing' in name or 'syntax' in name:
+        kind = 'parse'
+    elif 'memory' in name or 'stack' in name:
+        kind = 'resource'
+    else:
+        kind = 'other'
+    path = error.get('path')
+    suffix = Path(path).suffix.lower().lstrip('.') if isinstance(path, str) else ''
+    return kind, suffix if suffix in FILE_TYPES else 'other'
 
 
 def normalize_semgrep(raw: Any) -> SemgrepReport:
@@ -37,10 +59,18 @@ def normalize_semgrep(raw: Any) -> SemgrepReport:
     scanned = paths.get('scanned') if isinstance(paths, dict) else None
     skipped = paths.get('skipped') if isinstance(paths, dict) else None
     skipped_rules = raw.get('skipped_rules')
+    kinds: Counter[str] = Counter()
+    files: Counter[str] = Counter()
+    for error in raw['errors']:
+        kind, suffix = error_labels(error)
+        kinds[kind] += 1
+        files[suffix] += 1
     return {
         'scanner': 'semgrep',
         'findings': results,
         'errors': len(raw['errors']),
+        'error_kinds': dict(kinds),
+        'error_files': dict(files),
         'scanned_files': len(scanned) if isinstance(scanned, list) else None,
         'skipped_files': len(skipped) if isinstance(skipped, list) else None,
         'skipped_rules': len(skipped_rules) if isinstance(skipped_rules, list) else None,
@@ -125,6 +155,9 @@ def render_extra(name: str, status: str, report: dict[str, Any] | None, limit: i
     if report.get('errors'):
         message += f' **Partial: {report["errors"]} scanner error(s).**'
     if name.lower() == 'semgrep':
+        for key, label in (('error_kinds', 'Scanner errors'), ('error_files', 'Errors by file type')):
+            if report.get(key):
+                message += f' {label} — ' + ', '.join(f'{cell(k)} {v}' for k, v in sorted(report[key].items())) + '.'
         display_rows = [item for item in rows if str(item.get('severity')).upper() == 'ERROR']
         message += f'\n\n**{len(display_rows)} Semgrep ERROR results.**'
         hidden = len(rows) - len(display_rows)

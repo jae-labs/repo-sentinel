@@ -37,10 +37,16 @@ class SpecializedReport(TypedDict):
     findings: list[Finding]
 
 
+ERROR_KINDS = {'timeout', 'parse', 'resource', 'other'}
+FILE_TYPES = {'py', 'js', 'jsx', 'ts', 'tsx', 'go', 'java', 'rb', 'yaml', 'yml', 'json', 'sh', 'tf', 'rs', 'other'}
+
+
 class SemgrepReport(TypedDict):
     scanner: Literal['semgrep']
     findings: list[Finding]
     errors: int
+    error_kinds: NotRequired[dict[str, int]]
+    error_files: NotRequired[dict[str, int]]
     scanned_files: NotRequired[int | None]
     skipped_files: NotRequired[int | None]
     skipped_rules: NotRequired[int | None]
@@ -89,6 +95,13 @@ def parse_semgrep(report: dict[str, Any]) -> SemgrepReport | None:
         count = report.get(key)
         if (key == 'errors' or count is not None) and (type(count) is not int or count < 0):
             return None
+    for field, allowed in (('error_kinds', ERROR_KINDS), ('error_files', FILE_TYPES)):
+        if field in report:
+            counts = report[field]
+            if not isinstance(counts, dict) or not counts.keys() <= allowed:
+                return None
+            if any(type(n) is not int or n <= 0 for n in counts.values()) or sum(counts.values()) != report['errors']:
+                return None
     return cast(SemgrepReport, report)
 
 

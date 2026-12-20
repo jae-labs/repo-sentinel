@@ -199,6 +199,11 @@ def main() -> int:
                 'See the combined report.'
             )
             return 1
+        if aggregate_result.targets_with_gaps:
+            print(
+                f'::warning::Degraded coverage on {aggregate_result.targets_with_gaps}/{len(targets)} targets. '
+                'Review gaps in sentinel-coverage/combined-report.json.'
+            )
     elif args.command == 'summary':
         write_scan_report()
     return 0
