@@ -1,6 +1,7 @@
 import unittest
 
 from sentinel.extra_scanners import dependency_scope, grouped_findings, normalize_semgrep, render_extra
+from sentinel.reports import parse_semgrep
 
 
 class TestExtraScanner(unittest.TestCase):
@@ -21,6 +22,22 @@ class TestExtraScanner(unittest.TestCase):
         rendered = render_extra('Semgrep', 'success', result)
         self.assertIn('a.py:8', rendered)
         self.assertIn('Partial: 1 scanner error', rendered)
+
+    def test_safe_error_counts_and_artifact_validation(self):
+        errors = [
+            {'type': ['PartialParsing', 'private'], 'path': 'private.py'},
+            {'type': 'Timeout', 'path': 'private.py'},
+            {'type': 'OutOfMemory', 'path': 'secret.private'},
+            {'type': 'private', 'message': 'private'},
+        ]
+        report = normalize_semgrep({'results': [], 'errors': errors})
+        self.assertEqual(report['error_kinds'], {'parse': 1, 'timeout': 1, 'resource': 1, 'other': 1})
+        self.assertEqual(report['error_files'], {'py': 2, 'other': 2})
+        self.assertNotIn('private', str(report))
+        self.assertIn('timeout 1', render_extra('Semgrep', 'success', report))
+        self.assertIsNotNone(parse_semgrep(report))
+        for bad in ({'private': 4}, {'parse': 3}, {'parse': True}, []):
+            self.assertIsNone(parse_semgrep(dict(report, error_kinds=bad)))
 
     def test_scope_and_alias_grouping_preserve_source_boundaries(self):
         self.assertEqual(dependency_scope('target/requirements_dev.txt'), 'development/test')

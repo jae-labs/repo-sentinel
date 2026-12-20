@@ -176,6 +176,100 @@ def advisory_severity(vulnerability: dict[str, Any], package: dict[str, Any] | N
     return 'UNRATED'
 
 
+def osv_findings(result: subprocess.CompletedProcess[str], skip_dirs: tuple[str, ...]) -> list[Finding]:
+    findings: list[Finding] = []
+    data = json.loads(result.stdout) if result.stdout.strip() else {}
+    if result.returncode not in (0, 1, 128):
+        raise ValueError(f'scanner exited {result.returncode}')
+    if result.returncode in (0, 1) and not isinstance(data.get('results'), list):
+        raise ValueError('missing results')
+    for group in data.get('results', []):
+        source = str(group.get('source', {}).get('path', 'unknown'))
+        rel_source = source.split('/target/', 1)[-1].removeprefix('target/')
+        if _is_skipped(rel_source, skip_dirs):
+            continue
+        for package in group.get('packages', []):
+            pkg = package.get('package') or {}
+            for vuln in package.get('vulnerabilities', []):
+                findings.append(
+                    {
+                        'scanner': 'OSV-Scanner',
+                        'rule': str(vuln.get('id') or 'unknown'),
+                        'path': source,
+                        'line': None,
+                        'severity': advisory_severity(vuln, pkg),
+                        'description': str(pkg.get('name') or 'unknown')
+                        + '@'
+                        + str(pkg.get('version') or 'unknown')
+                        + ': '
+                        + str(vuln.get('summary') or 'Known dependency vulnerability'),
+                        'package': str(pkg.get('name') or 'unknown'),
+                        'ecosystem': str(pkg.get('ecosystem') or ''),
+                        'version': str(pkg.get('version') or 'unknown'),
+                        'aliases': [str(a) for a in vuln.get('aliases', []) if isinstance(a, str)],
+                        'url': 'https://osv.dev/vulnerability/' + str(vuln.get('id') or ''),
+                        'fixed': fixed_versions(vuln, pkg),
+                    }
+                )
+    return findings
+
+
+def run_osv(args: list[str], env: dict[str, str], skip_dirs: tuple[str, ...]) -> tuple[list[Finding], int, str, int]:
+    deadline = time.monotonic() + OSV_TIMEOUT_SECONDS
+    findings: dict[str, Finding] = {}
+    diagnostics = ''
+    code = 0
+    retries = 0
+    for delay in (0, 15, 45):
+        budget = OSV_TIMEOUT_SECONDS
+        if delay:
+            if deadline - time.monotonic() <= delay + 1:
+                break
+            time.sleep(delay)
+            budget = int(deadline - time.monotonic())
+            if budget <= 0:
+                break
+            retries += 1
+        try:
+            result = timed_run(args, env=env, timeout=budget)
+            current = osv_findings(result, skip_dirs)
+        except OSError, ValueError, TypeError, AttributeError, subprocess.TimeoutExpired:
+            if not retries:
+                raise
+            # A failed retry cannot erase a usable partial report.
+            break
+        if retries and result.returncode == 128:
+            break
+        for finding in current:
+            findings[json.dumps(finding, sort_keys=True)] = finding
+        code = result.returncode
+        diagnostics = '\n'.join(
+            line
+            for line in result.stderr.splitlines()
+            if any(
+                word in line.lower()
+                for word in (
+                    'warning',
+                    'warn ',
+                    'error',
+                    'failed',
+                    'unable to',
+                    'timeout',
+                    'timed out',
+                    'deadline exceeded',
+                )
+            )
+        )
+        transient = {'timeout', 'network or DNS', 'rate limiting'}
+        if (
+            code == 128
+            or not diagnostics
+            or any(not set(diagnostic_category(line).split(', ')) <= transient for line in diagnostics.splitlines())
+        ):
+            break
+    return list(findings.values()), code, diagnostics, retries
+
+
 def scan(root: Path, *, resolve_osv: bool = True, skip_dirs: tuple[str, ...] = ()) -> SpecializedReport:
     files = detect(root, skip_dirs=skip_dirs)
     findings: list[Finding] = []
@@ -209,56 +303,22 @@ def scan(root: Path, *, resolve_osv: bool = True, skip_dirs: tuple[str, ...] = (
                 ]
                 if not resolve_osv:
                     args.append('--no-resolve')
-                result = timed_run([*args, str(root)], env=env, timeout=OSV_TIMEOUT_SECONDS)
-            data = json.loads(result.stdout) if result.stdout.strip() else {}
-            if result.returncode not in (0, 1, 128):
-                raise ValueError(f'scanner exited {result.returncode}')
-            if result.returncode in (0, 1) and not isinstance(data.get('results'), list):
-                raise ValueError('missing results')
-            for group in data.get('results', []):
-                source = str(group.get('source', {}).get('path', 'unknown'))
-                rel_source = source.split('/target/', 1)[-1].removeprefix('target/')
-                if _is_skipped(rel_source, skip_dirs):
-                    continue
-                for package in group.get('packages', []):
-                    pkg = package.get('package') or {}
-                    for vuln in package.get('vulnerabilities', []):
-                        findings.append(
-                            {
-                                'scanner': 'OSV-Scanner',
-                                'rule': str(vuln.get('id') or 'unknown'),
-                                'path': source,
-                                'line': None,
-                                'severity': advisory_severity(vuln, pkg),
-                                'description': str(pkg.get('name') or 'unknown')
-                                + '@'
-                                + str(pkg.get('version') or 'unknown')
-                                + ': '
-                                + str(vuln.get('summary') or 'Known dependency vulnerability'),
-                                'package': str(pkg.get('name') or 'unknown'),
-                                'ecosystem': str(pkg.get('ecosystem') or ''),
-                                'version': str(pkg.get('version') or 'unknown'),
-                                'aliases': [str(a) for a in vuln.get('aliases', []) if isinstance(a, str)],
-                                'url': 'https://osv.dev/vulnerability/' + str(vuln.get('id') or ''),
-                                'fixed': fixed_versions(vuln, pkg),
-                            }
-                        )
-            warnings = sum(
-                1
-                for line in result.stderr.splitlines()
-                if any(word in line.lower() for word in ('warning', 'warn ', 'error', 'failed', 'unable to'))
-            )
-            detail = 'No packages found.' if result.returncode == 128 else 'Dependency advisories checked.'
+                osv_rows, code, diagnostics, retries = run_osv([*args, str(root)], env, skip_dirs)
+            findings.extend(osv_rows)
+            warnings = len(diagnostics.splitlines())
+            detail = 'No packages found.' if code == 128 else 'Dependency advisories checked.'
             if not resolve_osv:
                 detail += ' OSV transitive resolution disabled.'
             if warnings:
-                detail += f' {warnings} diagnostic lines ({diagnostic_category(result.stderr)}).'
+                detail += f' {warnings} diagnostic lines ({diagnostic_category(diagnostics)}).'
+            if retries:
+                detail += f' Retries after transient diagnostics: {retries}.'
             if files['go']:
                 detail += ' Go call analysis enabled.'
             coverage.append(
                 {
                     'scanner': 'OSV-Scanner',
-                    'status': 'partial' if warnings else ('no packages' if result.returncode == 128 else 'completed'),
+                    'status': 'partial' if warnings else ('no packages' if code == 128 else 'completed'),
                     'detail': detail,
                     'transitive_resolution': resolve_osv,
                 }

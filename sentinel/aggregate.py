@@ -185,6 +185,13 @@ def aggregate_reports(
                     missing_reports.append('Trivy source diagnostics unavailable')
                 elif diagnostics.get('errors'):
                     gaps.append('Trivy source scanner errors')
+                    for marker, label in (
+                        ('eval_conflict_error', 'Trivy policy evaluation conflict'),
+                        ('file with no instructions', 'Dockerfile without instructions'),
+                        ('Dockerfile.nanorc', 'Nano syntax file treated as Dockerfile'),
+                    ):
+                        if any(marker in str(line) for line in diagnostics['errors']):
+                            notes.append(label)
                 if diagnostics.get('dependency_files') == 0:
                     notes.append('Trivy detected no dependency files')
             except OSError, ValueError, TypeError, AttributeError:
@@ -220,6 +227,8 @@ def aggregate_reports(
         else:
             if semgrep.get('errors') or semgrep.get('skipped_files') or semgrep.get('skipped_rules'):
                 gaps.append('Semgrep partial')
+                for kind, count in sorted(semgrep.get('error_kinds', {}).items()):
+                    notes.append(f'Semgrep {kind} errors: {count}')
             if semgrep.get('skipped_files') is None:
                 unknown_semgrep += 1
             errors = sum(str(row.get('severity')).upper() == 'ERROR' for row in semgrep['findings'])
@@ -234,6 +243,8 @@ def aggregate_reports(
                 if entry['status'] in {'incomplete', 'partial'}:
                     scanner = entry['scanner']
                     detail = entry['detail']
+                    if scanner == 'OSV-Scanner' and entry['status'] == 'partial' and 'timeout' in detail.lower():
+                        notes.append('OSV timeout diagnostic')
                     issue = (
                         'timed out' if 'timed out' in detail.lower() or 'TimeoutExpired' in detail else entry['status']
                     )
