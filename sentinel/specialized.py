@@ -260,12 +260,11 @@ def run_osv(args: list[str], env: dict[str, str], skip_dirs: tuple[str, ...]) ->
                 )
             )
         )
+        # OSV can emit generic failure summaries alongside a timeout.
+        # Require positive transient evidence and veto known persistent causes.
+        categories = set(diagnostic_category(diagnostics).split(', '))
         transient = {'timeout', 'network or DNS', 'rate limiting'}
-        if (
-            code == 128
-            or not diagnostics
-            or any(not set(diagnostic_category(line).split(', ')) <= transient for line in diagnostics.splitlines())
-        ):
+        if code == 128 or not categories.intersection(transient) or categories - transient:
             break
     return list(findings.values()), code, diagnostics, retries
 

@@ -57,8 +57,31 @@ class TestSpecializedFailure(unittest.TestCase):
             self.assertEqual([c.kwargs['timeout'] for c in run.call_args_list], [600, 464])
             sleep.assert_called_once_with(15)
 
+    def test_timeout_with_generic_summary_retries_without_disclosing_stderr(self):
+        partial = subprocess.CompletedProcess(
+            [], 0, '{"results":[]}', 'ERROR deadline exceeded\nERROR failed to resolve /private/path'
+        )
+        clean = subprocess.CompletedProcess([], 0, '{"results":[]}', '')
+        with (
+            patch('sentinel.specialized.shutil.which', return_value='/mock/osv'),
+            patch('sentinel.specialized.time.sleep') as sleep,
+            patch('sentinel.specialized.timed_run', side_effect=[partial, clean]) as run,
+        ):
+            report = scan(self.root)
+        self.assertEqual(run.call_count, 2)
+        sleep.assert_called_once_with(15)
+        self.assertEqual(report['coverage'][0]['status'], 'completed')
+        self.assertIn('Retries after transient diagnostics: 1', report['coverage'][0]['detail'])
+        self.assertNotIn('/private/path', str(report))
+
     def test_no_retry_for_insufficient_budget_or_persistent_errors(self):
-        for message in ('ERROR timeout', 'ERROR input parsing', 'ERROR timeout\nwarning: invalid format'):
+        for message in (
+            'ERROR timeout',
+            'ERROR input parsing',
+            'ERROR failed to resolve',
+            'ERROR timeout\nERROR access denied',
+            'ERROR timeout\nwarning: invalid format',
+        ):
             result = subprocess.CompletedProcess([], 0, '{"results":[]}', message)
             with (
                 self.subTest(message=message),

@@ -53,7 +53,7 @@
   },
   {
     "repo": "semgrep/semgrep",
-    "version": "v1.185.0",
+    "version": "v1.190.0",
     "skip_dirs": [
       "cli/tests"
     ]
