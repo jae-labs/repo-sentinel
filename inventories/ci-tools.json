@@ -141,12 +141,6 @@
     "source_commit": "303a32d7a59b442fa8d48b6a1cc6825c09c847a5"
   },
   {
-    "repo": "dependabot/fetch-metadata",
-    "version": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98",
-    "kind": "github-action",
-    "source_commit": "25dd0e34f4fe68f24cc83900b1fe3fe149efef98"
-  },
-  {
     "repo": "golangci/golangci-lint-action",
     "version": "7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6",
     "kind": "github-action",
