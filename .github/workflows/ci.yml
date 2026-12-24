@@ -14,7 +14,7 @@ concurrency:
 jobs:
   shared-ci:
     name: Organization CI
-    uses: jae-labs/.github/.github/workflows/reusable-ci-python.yml@main
+    uses: jae-labs/.github/.github/workflows/reusable-ci-python.yml@7860081030786c31436e05f63f704b750f2845f8 # main
     permissions:
       contents: read
       pull-requests: read
