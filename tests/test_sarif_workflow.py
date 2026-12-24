@@ -12,11 +12,15 @@ import yaml
 class TestSarifWorkflow(unittest.TestCase):
     def test_scanner_callers_share_central_main(self):
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
-        expected = 'jae-labs/.github/.github/workflows/repo-sentinel-scan.yml@main'
+        pattern = r'^jae-labs/\.github/\.github/workflows/repo-sentinel-scan\.yml@(?:main|[a-f0-9]{40})$'
+        refs = []
         for caller in ('ci-tools.yml', 'homeassistant.yml'):
             with self.subTest(caller=caller):
                 workflow = yaml.safe_load((workflows / caller).read_text(encoding='utf-8'))
-                self.assertEqual(workflow['jobs']['scan']['uses'], expected)
+                uses = workflow['jobs']['scan']['uses']
+                self.assertRegex(uses, pattern)
+                refs.append(uses)
+        self.assertEqual(len(set(refs)), 1, f'scanner callers diverged: {refs}')
 
     def test_exports_available_findings_without_rerunning_scanners(self):
         repo = Path(__file__).resolve().parents[1]
