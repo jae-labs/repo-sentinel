@@ -1,7 +1,7 @@
 [
   {
     "repo": "anchore/syft",
-    "version": "v1.57.2",
+    "version": "v1.58.0",
     "skip_dirs": [
       "syft/pkg/cataloger/**/testdata",
       "cmd/syft/internal/test"
@@ -21,11 +21,11 @@
   },
   {
     "repo": "gitleaks/gitleaks",
-    "version": "v8.28.0"
+    "version": "v8.30.1"
   },
   {
     "repo": "google/osv-scanner",
-    "version": "v2.7.1",
+    "version": "v2.8.1",
     "skip_dirs": [
       "cmd/osv-scanner/scan/source/testdata",
       "internal/**/testdata"
@@ -33,15 +33,15 @@
   },
   {
     "repo": "hadolint/hadolint",
-    "version": "v2.15.1"
+    "version": "v2.17.0"
   },
   {
     "repo": "JohnnyMorganz/StyLua",
-    "version": "v2.6.0"
+    "version": "v2.7.0"
   },
   {
     "repo": "koalaman/shellcheck",
-    "version": "v0.11.0"
+    "version": "v0.12.0"
   },
   {
     "repo": "PyCQA/bandit",
@@ -53,7 +53,7 @@
   },
   {
     "repo": "semgrep/semgrep",
-    "version": "v1.185.0",
+    "version": "v1.190.0",
     "skip_dirs": [
       "cli/tests"
     ]
