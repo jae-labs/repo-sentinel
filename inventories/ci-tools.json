@@ -33,7 +33,7 @@
   },
   {
     "repo": "hadolint/hadolint",
-    "version": "v2.18.0"
+    "version": "v2.19.0"
   },
   {
     "repo": "JohnnyMorganz/StyLua",
@@ -60,7 +60,7 @@
   },
   {
     "repo": "zizmorcore/zizmor",
-    "version": "v1.33.1"
+    "version": "v1.34.0"
   },
   {
     "repo": "actions/attest",
